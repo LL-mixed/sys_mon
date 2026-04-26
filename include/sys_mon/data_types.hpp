@@ -1,0 +1,123 @@
+#pragma once
+#include <string>
+#include <vector>
+#include <optional>
+#include <cstdint>
+#include <sys/types.h>
+
+// === Hardware Static (collected once, cached) ===
+
+struct CPUInfo {
+    std::string vendor;
+    std::string model;
+    uint32_t    cores;
+    uint32_t    threads;
+};
+
+struct MemoryInfo {
+    uint64_t    total_bytes;
+    std::string type;      // DDR4, DDR5, LPDDR5, etc.
+    std::string speed;     // e.g. "3200 MHz"
+};
+
+struct DiskInfo {
+    std::string device;    // e.g. sda, nvme0n1
+    std::string model;
+    std::string serial;
+    uint64_t    capacity_bytes;
+    std::string type;      // SSD, HDD
+};
+
+struct GPUInfo {
+    std::string vendor;
+    std::string model;
+    uint64_t    vram_bytes;
+};
+
+struct HardwareStatic {
+    CPUInfo                  cpu;
+    MemoryInfo               memory;
+    std::vector<DiskInfo>    disks;
+    std::vector<GPUInfo>     gpus;
+};
+
+// === Hardware Status (refreshed each sample) ===
+
+struct CPUTemp {
+    float current;
+    float max_threshold;
+};
+
+struct FanSpeed {
+    std::string label;
+    uint32_t    rpm;
+};
+
+struct DiskHealth {
+    std::string device;
+    float       temperature;
+    std::string smart_status; // OK, WARN, FAIL
+};
+
+struct BatteryStatus {
+    float       percent;
+    std::string state; // charging, discharging, full
+};
+
+struct GPUStatus {
+    std::string device;
+    float       gpu_util_pct;
+    float       mem_util_pct;
+    uint64_t    vram_used_bytes;
+    float       temperature;
+};
+
+struct HardwareStatus {
+    std::optional<CPUTemp>              cpu_temp;
+    std::vector<FanSpeed>               fans;
+    std::vector<DiskHealth>             disks;
+    std::optional<BatteryStatus>        battery;
+    std::vector<GPUStatus>              gpus;
+};
+
+// === System Live (high-frequency sampling) ===
+
+struct LoadAvg {
+    float avg_1m;
+    float avg_5m;
+    float avg_15m;
+};
+
+struct MemoryUsage {
+    uint64_t used_bytes;
+    uint64_t cached_bytes;
+    uint64_t available_bytes;
+};
+
+struct ProcessInfo {
+    pid_t       pid;
+    std::string name;
+    float       cpu_pct;
+    float       mem_pct;
+};
+
+struct NetInterface {
+    std::string name;
+    uint64_t    rx_bytes;
+    uint64_t    tx_bytes;
+};
+
+struct PortInfo {
+    uint16_t    port;
+    std::string protocol; // tcp, udp
+    std::string state;    // LISTEN, ESTABLISHED, etc.
+    pid_t       pid;
+};
+
+struct SystemLive {
+    LoadAvg                   load;
+    MemoryUsage               memory;
+    std::vector<ProcessInfo>  top_processes;
+    std::vector<NetInterface> net_interfaces;
+    std::vector<PortInfo>     ports;
+};

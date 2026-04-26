@@ -1,6 +1,11 @@
 add_library(sys_mon_core STATIC
     data_types.cpp
     collector.cpp
+    json_serialize.cpp
+)
+
+set_target_properties(sys_mon_core PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
 )
 
 target_include_directories(sys_mon_core PUBLIC

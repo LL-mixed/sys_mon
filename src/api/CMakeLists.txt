@@ -2,7 +2,7 @@ add_library(sys_mon SHARED
     api.cpp
 )
 
-target_link_libraries(sys_mon PRIVATE
+target_link_libraries(sys_mon PUBLIC
     sys_mon_core
 )
 
