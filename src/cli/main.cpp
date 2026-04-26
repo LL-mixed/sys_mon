@@ -1,3 +1,230 @@
-int main() {
-    return 0;
+#include "cli/args.hpp"
+#include "cli/tui.hpp"
+#include "sys_mon/monitor.hpp"
+#include "sys_mon/json_serialize.hpp"
+#include "platform/platform_collector.hpp"
+#include <nlohmann/json.hpp>
+#include <iostream>
+#include <iomanip>
+#include <sstream>
+#include <cstdlib>
+#include <cmath>
+
+using namespace sys_mon;
+using namespace sys_mon::cli;
+
+// Format helpers
+static std::string formatBytes(uint64_t bytes) {
+    const char* units[] = {"B", "KB", "MB", "GB", "TB"};
+    int unit = 0;
+    double size = static_cast<double>(bytes);
+    while (size >= 1024.0 && unit < 4) {
+        size /= 1024.0;
+        unit++;
+    }
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(1) << size << " " << units[unit];
+    return oss.str();
+}
+
+static void printHardwareStatic(const HardwareStatic& hw) {
+    std::cout << "=== Hardware Information ===" << "\n" << "\n";
+
+    std::cout << "CPU:" << "\n";
+    std::cout << "  Model:    " << hw.cpu.model << "\n";
+    std::cout << "  Vendor:   " << hw.cpu.vendor << "\n";
+    std::cout << "  Cores:    " << hw.cpu.cores << "\n";
+    std::cout << "  Threads:  " << hw.cpu.threads << "\n" << "\n";
+
+    std::cout << "Memory:" << "\n";
+    std::cout << "  Total:    " << formatBytes(hw.memory.total_bytes) << "\n";
+    if (!hw.memory.type.empty()) std::cout << "  Type:     " << hw.memory.type << "\n";
+    if (!hw.memory.speed.empty()) std::cout << "  Speed:    " << hw.memory.speed << "\n";
+    std::cout << "\n";
+
+    if (!hw.disks.empty()) {
+        std::cout << "Disks:" << "\n";
+        for (const auto& d : hw.disks) {
+            std::cout << "  " << d.device << ": " << d.model
+                      << " (" << formatBytes(d.capacity_bytes) << ")";
+            if (!d.type.empty()) std::cout << " [" << d.type << "]";
+            std::cout << "\n";
+        }
+        std::cout << "\n";
+    }
+
+    if (!hw.gpus.empty()) {
+        std::cout << "GPUs:" << "\n";
+        for (const auto& g : hw.gpus) {
+            std::cout << "  " << g.vendor << " " << g.model;
+            if (g.vram_bytes > 0) std::cout << " (" << formatBytes(g.vram_bytes) << " VRAM)";
+            std::cout << "\n";
+        }
+        std::cout << "\n";
+    }
+}
+
+static void printHardwareStatus(const HardwareStatus& status) {
+    std::cout << "=== Hardware Status ===" << "\n" << "\n";
+
+    if (status.cpu_temp) {
+        std::cout << "CPU Temperature: " << std::fixed << std::setprecision(1)
+                  << status.cpu_temp->current << " C"
+                  << " (max: " << status.cpu_temp->max_threshold << " C)" << "\n";
+    }
+
+    if (!status.fans.empty()) {
+        std::cout << "Fans:" << "\n";
+        for (const auto& f : status.fans) {
+            std::cout << "  " << f.label << ": " << f.rpm << " RPM" << "\n";
+        }
+    }
+
+    if (!status.disks.empty()) {
+        std::cout << "Disk Health:" << "\n";
+        for (const auto& d : status.disks) {
+            std::cout << "  " << d.device << ": " << d.temperature << " C [" << d.smart_status << "]" << "\n";
+        }
+    }
+
+    if (status.battery) {
+        std::cout << "Battery: " << status.battery->percent << "% (" << status.battery->state << ")" << "\n";
+    }
+
+    if (!status.gpus.empty()) {
+        std::cout << "GPU Status:" << "\n";
+        for (const auto& g : status.gpus) {
+            std::cout << "  " << g.device << ": " << g.gpu_util_pct << "% util, "
+                      << g.mem_util_pct << "% mem, " << g.temperature << " C" << "\n";
+        }
+    }
+    std::cout << "\n";
+}
+
+static void printSystemLive(const SystemLive& live) {
+    std::cout << "=== System Status ===" << "\n" << "\n";
+
+    std::cout << "Load Average: " << std::fixed << std::setprecision(2)
+              << live.load.avg_1m << "  " << live.load.avg_5m << "  " << live.load.avg_15m << "\n" << "\n";
+
+    std::cout << "Memory Usage:" << "\n";
+    std::cout << "  Used:      " << formatBytes(live.memory.used_bytes) << "\n";
+    std::cout << "  Cached:    " << formatBytes(live.memory.cached_bytes) << "\n";
+    std::cout << "  Available: " << formatBytes(live.memory.available_bytes) << "\n" << "\n";
+
+    if (!live.top_processes.empty()) {
+        std::cout << "Top Processes:" << "\n";
+        std::cout << "  " << std::left << std::setw(8) << "PID"
+                  << std::setw(10) << "CPU%" << std::setw(10) << "MEM%"
+                  << "Name" << "\n";
+        for (const auto& p : live.top_processes) {
+            std::cout << "  " << std::left << std::setw(8) << p.pid
+                      << std::setw(10) << std::fixed << std::setprecision(1) << p.cpu_pct
+                      << std::setw(10) << p.mem_pct
+                      << p.name << "\n";
+        }
+        std::cout << "\n";
+    }
+
+    if (!live.net_interfaces.empty()) {
+        std::cout << "Network Interfaces:" << "\n";
+        std::cout << "  " << std::left << std::setw(10) << "Interface"
+                  << std::setw(16) << "RX" << "TX" << "\n";
+        for (const auto& n : live.net_interfaces) {
+            std::cout << "  " << std::left << std::setw(10) << n.name
+                      << std::setw(16) << formatBytes(n.rx_bytes)
+                      << formatBytes(n.tx_bytes) << "\n";
+        }
+        std::cout << "\n";
+    }
+
+    if (!live.ports.empty()) {
+        std::cout << "Open Ports:" << "\n";
+        std::cout << "  " << std::left << std::setw(8) << "Port"
+                  << std::setw(10) << "Protocol" << std::setw(16) << "State"
+                  << "PID" << "\n";
+        for (const auto& p : live.ports) {
+            std::cout << "  " << std::left << std::setw(8) << p.port
+                      << std::setw(10) << p.protocol
+                      << std::setw(16) << p.state
+                      << p.pid << "\n";
+        }
+        std::cout << "\n";
+    }
+}
+
+int main(int argc, char* argv[]) {
+    Args args;
+    try {
+        args = parseArgs(argc, argv);
+    } catch (const ParseError& e) {
+        std::cerr << "Error: " << e.what() << "\n";
+        return 2;
+    }
+
+    if (args.mode == Mode::Watch) {
+        auto collector = createPlatformCollector();
+        return runTUI(std::move(collector), args.interval);
+    }
+
+    Monitor monitor;
+    bool ok = true;
+
+    // --list-ports shortcut
+    if (args.list_ports) {
+        monitor.collectSystemLive();
+        auto live = monitor.systemLive();
+        for (const auto& p : live.ports) {
+            std::cout << p.port << "/" << p.protocol << " " << p.state;
+            if (p.pid > 0) std::cout << " pid=" << p.pid;
+            std::cout << "\n";
+        }
+        return 0;
+    }
+
+    // Collect based on category
+    switch (args.category) {
+        case Category::All:
+            ok = monitor.collectAll();
+            break;
+        case Category::Hardware:
+            ok = monitor.collectStatic();
+            ok = monitor.collectHardwareStatus() && ok;
+            break;
+        case Category::System:
+            ok = monitor.collectSystemLive();
+            break;
+    }
+
+    // Output based on mode
+    if (args.mode == Mode::Json) {
+        std::string json;
+        switch (args.category) {
+            case Category::All:
+                json = monitor.toJson();
+                break;
+            case Category::Hardware: {
+                nlohmann::json j;
+                j["hardware_static"] = toJson(monitor.staticInfo());
+                j["hardware_status"] = toJson(monitor.hwStatus());
+                json = j.dump(2);
+                break;
+            }
+            case Category::System:
+                json = toJson(monitor.systemLive()).dump(2);
+                break;
+        }
+        std::cout << json << "\n";
+    } else {
+        // Snapshot text mode
+        if (args.category == Category::All || args.category == Category::Hardware) {
+            printHardwareStatic(monitor.staticInfo());
+            printHardwareStatus(monitor.hwStatus());
+        }
+        if (args.category == Category::All || args.category == Category::System) {
+            printSystemLive(monitor.systemLive());
+        }
+    }
+
+    return ok ? 0 : 1;
 }

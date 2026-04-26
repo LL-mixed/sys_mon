@@ -9,15 +9,30 @@ sys_mon — system monitoring tool. Provides hardware and system status via CLI 
 ## Build Commands
 
 ```bash
-cmake --preset debug          # Configure (debug)
-cmake --build build           # Build all targets
-cmake --build build --target sys_mon_cli     # Build CLI only
-cmake --build build --target sys_mon         # Build shared library only
-cmake --build build --target sys_mon_tests   # Build tests
-ctest --test-dir build                         # Run all tests
-./build/tests/sys_mon_tests "[tag]"           # Run specific test suite
-./build/tests/sys_mon_tests "test case name"  # Run single test case
+cmake --preset debug                  # Configure (debug, with tests)
+cmake --build build                   # Build all targets
+./build/src/cli/sys_mon               # Run CLI (snapshot mode)
+./build/src/cli/sys_mon --json        # JSON output
+./build/src/cli/sys_mon --watch       # TUI mode
+
+# Testing
+cmake --build build --target sys_mon_tests
+ctest --test-dir build                              # Run all tests
+./build/tests/sys_mon_tests "[tag]"                 # By tag: [json], [linux_static], [linux_hw_status], [linux_system], [integration], [c_api], [cli_args]
+./build/tests/sys_mon_tests "test case name"        # Single test case
 ```
+
+## Test Tags
+
+| Tag | Description |
+|-----|-------------|
+| `[json]` | JSON serialization (4 cases) |
+| `[linux_static]` | Linux hardware static parsing (3 cases) |
+| `[linux_hw_status]` | Linux hw status: temp, battery (3 cases) |
+| `[linux_system]` | Linux system live: load, network, ports (3 cases) |
+| `[integration]` | Real hardware collection (3 cases) |
+| `[c_api]` | C API: create/destroy, collect, JSON (6 cases) |
+| `[cli_args]` | CLI argument parser (10 cases) |
 
 ## Architecture
 
@@ -28,11 +43,11 @@ Four layers, strict downward dependency:
 3. **Public API** (`src/api/`, headers in `include/sys_mon/`) — C API (`sys_mon_*` functions) + C++ API (`sys_mon::Monitor` class). Shared library target `sys_mon`.
 4. **CLI Frontend** (`src/cli/`) — snapshot, JSON (`--json`), TUI (`--watch`, FTXUI). Links shared library.
 
-Data model: `HardwareStatic`, `HardwareStatus`, `SystemLive` in `src/core/`. All optional fields use `std::optional`.
+Data model: `HardwareStatic`, `HardwareStatus`, `SystemLive` in `include/sys_mon/data_types.hpp`. All optional fields use `std::optional`.
 
 ## Platform Handling
 
-Platform source selected via CMake conditional `target_sources`. No `#ifdef` scattered in code — platform-specific logic lives exclusively in `src/platform/{linux,macos}/`.
+Platform source selected via CMake `if(UNIX AND NOT APPLE)` conditionals. No `#ifdef` scattered in code — platform-specific logic lives exclusively in `src/platform/{linux,macos}/`.
 
 Collectors accept injectable data source paths for testing:
 ```cpp

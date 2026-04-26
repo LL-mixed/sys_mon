@@ -3,6 +3,8 @@ include(Catch)
 add_executable(sys_mon_tests
     unit/test_json.cpp
     unit/test_c_api.cpp
+    unit/test_cli_args.cpp
+    ${PROJECT_SOURCE_DIR}/src/cli/args.cpp
 )
 
 if(UNIX AND NOT APPLE)
