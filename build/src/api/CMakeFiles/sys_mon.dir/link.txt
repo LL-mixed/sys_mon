@@ -1,1 +1,0 @@
-/usr/bin/c++ -fPIC -g -shared -Wl,-soname,libsys_mon.so.0 -o libsys_mon.so.0.1.0 CMakeFiles/sys_mon.dir/api.cpp.o  ../core/libsys_mon_core.a /usr/lib/x86_64-linux-gnu/libudev.so /usr/lib/x86_64-linux-gnu/libdrm.so 
