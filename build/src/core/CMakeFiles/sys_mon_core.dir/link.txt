@@ -1,0 +1,2 @@
+/usr/bin/ar qc libsys_mon_core.a CMakeFiles/sys_mon_core.dir/data_types.cpp.o CMakeFiles/sys_mon_core.dir/collector.cpp.o CMakeFiles/sys_mon_core.dir/__/platform/linux/linux_collector.cpp.o
+/usr/bin/ranlib libsys_mon_core.a

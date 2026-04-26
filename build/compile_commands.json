@@ -1,0 +1,942 @@
+[
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -I/sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/screen.dir/src/ftxui/screen/box.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/box.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/box.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -I/sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/screen.dir/src/ftxui/screen/color.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/color.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/color.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -I/sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/screen.dir/src/ftxui/screen/color_info.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/color_info.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/color_info.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -I/sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/screen.dir/src/ftxui/screen/surface.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/surface.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/surface.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -I/sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/screen.dir/src/ftxui/screen/screen.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/screen.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/screen.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -I/sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/screen.dir/src/ftxui/screen/string.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/string.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/string.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -I/sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/screen.dir/src/ftxui/screen/terminal.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/terminal.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/screen/terminal.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/automerge.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/automerge.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/automerge.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/selection_style.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/selection_style.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/selection_style.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/blink.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/blink.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/blink.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/bold.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/bold.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/bold.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/border.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/border.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/border.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/box_helper.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/box_helper.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/box_helper.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/canvas.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/canvas.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/canvas.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/clear_under.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/clear_under.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/clear_under.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/color.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/color.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/color.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/composite_decorator.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/composite_decorator.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/composite_decorator.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/dbox.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/dbox.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/dbox.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/dim.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/dim.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/dim.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/flex.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/flex.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/flex.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/flexbox.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/flexbox.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/flexbox.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/flexbox_config.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/flexbox_config.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/flexbox_config.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/flexbox_helper.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/flexbox_helper.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/flexbox_helper.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/focus.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/focus.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/focus.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/frame.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/frame.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/frame.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/gauge.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/gauge.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/gauge.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/graph.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/graph.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/graph.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/gridbox.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/gridbox.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/gridbox.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/hbox.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/hbox.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/hbox.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/hyperlink.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/hyperlink.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/hyperlink.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/inverted.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/inverted.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/inverted.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/italic.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/italic.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/italic.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/linear_gradient.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/linear_gradient.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/linear_gradient.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/node.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/node.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/node.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/node_decorator.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/node_decorator.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/node_decorator.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/paragraph.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/paragraph.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/paragraph.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/reflect.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/reflect.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/reflect.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/scroll_indicator.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/scroll_indicator.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/scroll_indicator.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/selection.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/selection.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/selection.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/separator.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/separator.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/separator.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/size.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/size.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/size.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/spinner.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/spinner.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/spinner.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/strikethrough.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/strikethrough.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/strikethrough.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/table.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/table.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/table.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/text.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/text.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/text.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/underlined.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/underlined.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/underlined.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/underlined_double.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/underlined_double.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/underlined_double.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/util.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/util.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/util.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/dom.dir/src/ftxui/dom/vbox.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/vbox.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/dom/vbox.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/animation.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/animation.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/animation.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/button.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/button.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/button.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/catch_event.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/catch_event.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/catch_event.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/checkbox.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/checkbox.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/checkbox.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/collapsible.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/collapsible.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/collapsible.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/component.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/component.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/component.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/component_options.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/component_options.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/component_options.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/container.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/container.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/container.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/dropdown.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/dropdown.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/dropdown.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/event.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/event.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/event.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/hoverable.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/hoverable.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/hoverable.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/input.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/input.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/input.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/loop.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/loop.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/loop.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/maybe.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/maybe.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/maybe.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/menu.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/menu.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/menu.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/modal.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/modal.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/modal.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/radiobox.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/radiobox.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/radiobox.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/renderer.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/renderer.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/renderer.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/resizable_split.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/resizable_split.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/resizable_split.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/app.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/app.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/app.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/slider.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/slider.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/slider.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/task.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/task.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/task.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/task_queue.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/task_queue.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/task_queue.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/task_runner.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/task_runner.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/task_runner.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/terminal_input_parser.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/terminal_input_parser.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/terminal_input_parser.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/util.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/util.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/util.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/third_party/ftxui",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/ftxui/src -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -fPIC -std=gnu++17 -o CMakeFiles/component.dir/src/ftxui/component/window.cpp.o -c /sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/window.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/ftxui/src/ftxui/component/window.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/src/core",
+  "command": "/usr/bin/c++ -DHAS_LIBDRM -DHAS_LIBUDEV -I/sd_data/repo/sys_mon/include -I/sd_data/repo/sys_mon/src -I/sd_data/repo/sys_mon/third_party/json/include -isystem /usr/include/libdrm -g -std=gnu++17 -o CMakeFiles/sys_mon_core.dir/data_types.cpp.o -c /sd_data/repo/sys_mon/src/core/data_types.cpp",
+  "file": "/sd_data/repo/sys_mon/src/core/data_types.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/src/core",
+  "command": "/usr/bin/c++ -DHAS_LIBDRM -DHAS_LIBUDEV -I/sd_data/repo/sys_mon/include -I/sd_data/repo/sys_mon/src -I/sd_data/repo/sys_mon/third_party/json/include -isystem /usr/include/libdrm -g -std=gnu++17 -o CMakeFiles/sys_mon_core.dir/collector.cpp.o -c /sd_data/repo/sys_mon/src/core/collector.cpp",
+  "file": "/sd_data/repo/sys_mon/src/core/collector.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/src/core",
+  "command": "/usr/bin/c++ -DHAS_LIBDRM -DHAS_LIBUDEV -I/sd_data/repo/sys_mon/include -I/sd_data/repo/sys_mon/src -I/sd_data/repo/sys_mon/third_party/json/include -isystem /usr/include/libdrm -g -std=gnu++17 -o CMakeFiles/sys_mon_core.dir/__/platform/linux/linux_collector.cpp.o -c /sd_data/repo/sys_mon/src/platform/linux/linux_collector.cpp",
+  "file": "/sd_data/repo/sys_mon/src/platform/linux/linux_collector.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/src/api",
+  "command": "/usr/bin/c++ -Dsys_mon_EXPORTS -I/sd_data/repo/sys_mon/include -I/sd_data/repo/sys_mon/src -I/sd_data/repo/sys_mon/third_party/json/include -g -fPIC -std=gnu++17 -o CMakeFiles/sys_mon.dir/api.cpp.o -c /sd_data/repo/sys_mon/src/api/api.cpp",
+  "file": "/sd_data/repo/sys_mon/src/api/api.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/src/cli",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/include -isystem /sd_data/repo/sys_mon/third_party/ftxui/include -g -std=gnu++17 -o CMakeFiles/sys_mon_cli.dir/main.cpp.o -c /sd_data/repo/sys_mon/src/cli/main.cpp",
+  "file": "/sd_data/repo/sys_mon/src/cli/main.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/benchmark/catch_chronometer.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/benchmark/catch_chronometer.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/benchmark/catch_chronometer.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/benchmark/detail/catch_analyse.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/benchmark/detail/catch_analyse.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/benchmark/detail/catch_analyse.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/benchmark/detail/catch_benchmark_function.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/benchmark/detail/catch_benchmark_function.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/benchmark/detail/catch_benchmark_function.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/benchmark/detail/catch_run_for_at_least.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/benchmark/detail/catch_run_for_at_least.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/benchmark/detail/catch_run_for_at_least.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/benchmark/detail/catch_stats.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/benchmark/detail/catch_stats.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/benchmark/detail/catch_stats.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/generators/catch_generator_exception.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/generators/catch_generator_exception.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/generators/catch_generator_exception.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/generators/catch_generators.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/generators/catch_generators.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/generators/catch_generators.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/generators/catch_generators_random.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/generators/catch_generators_random.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/generators/catch_generators_random.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_automake.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_automake.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_automake.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_common_base.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_common_base.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_common_base.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_compact.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_compact.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_compact.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_console.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_console.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_console.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_cumulative_base.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_cumulative_base.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_cumulative_base.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_event_listener.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_event_listener.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_event_listener.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_helpers.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_helpers.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_helpers.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_json.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_json.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_json.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_junit.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_junit.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_junit.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_multi.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_multi.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_multi.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_registrars.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_registrars.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_registrars.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_sonarqube.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_sonarqube.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_sonarqube.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_streaming_base.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_streaming_base.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_streaming_base.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_tap.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_tap.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_tap.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_teamcity.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_teamcity.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_teamcity.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_xml.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_xml.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/reporters/catch_reporter_xml.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_capture.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_capture.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_capture.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_config.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_config.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_config.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_exception.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_exception.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_exception.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_generatortracker.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_generatortracker.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_generatortracker.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_registry_hub.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_registry_hub.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_registry_hub.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_reporter.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_reporter.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_reporter.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_reporter_factory.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_reporter_factory.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_reporter_factory.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_testcase.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_testcase.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/interfaces/catch_interfaces_testcase.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_approx.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_approx.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_approx.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_assertion_result.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_assertion_result.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_assertion_result.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_config.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_config.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_config.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_get_random_seed.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_get_random_seed.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_get_random_seed.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_message.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_message.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_message.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_registry_hub.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_registry_hub.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_registry_hub.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_session.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_session.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_session.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_tag_alias_autoregistrar.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_tag_alias_autoregistrar.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_tag_alias_autoregistrar.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_test_case_info.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_test_case_info.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_test_case_info.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_test_spec.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_test_spec.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_test_spec.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_timer.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_timer.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_timer.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_tostring.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_tostring.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_tostring.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_totals.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_totals.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_totals.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_translate_exception.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_translate_exception.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_translate_exception.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/catch_version.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_version.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/catch_version.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_assertion_handler.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_assertion_handler.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_assertion_handler.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_case_insensitive_comparisons.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_case_insensitive_comparisons.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_case_insensitive_comparisons.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_clara.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_clara.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_clara.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_commandline.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_commandline.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_commandline.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_console_colour.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_console_colour.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_console_colour.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_context.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_context.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_context.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_debug_console.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_debug_console.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_debug_console.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_debugger.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_debugger.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_debugger.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_decomposer.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_decomposer.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_decomposer.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_enforce.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_enforce.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_enforce.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_enum_values_registry.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_enum_values_registry.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_enum_values_registry.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_errno_guard.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_errno_guard.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_errno_guard.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_exception_translator_registry.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_exception_translator_registry.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_exception_translator_registry.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_fatal_condition_handler.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_fatal_condition_handler.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_fatal_condition_handler.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_floating_point_helpers.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_floating_point_helpers.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_floating_point_helpers.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_getenv.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_getenv.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_getenv.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_istream.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_istream.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_istream.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_jsonwriter.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_jsonwriter.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_jsonwriter.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_lazy_expr.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_lazy_expr.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_lazy_expr.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_leak_detector.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_leak_detector.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_leak_detector.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_list.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_list.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_list.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_message_info.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_message_info.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_message_info.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_output_redirect.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_output_redirect.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_output_redirect.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_parse_numbers.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_parse_numbers.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_parse_numbers.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_polyfills.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_polyfills.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_polyfills.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_random_number_generator.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_random_number_generator.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_random_number_generator.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_random_seed_generation.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_random_seed_generation.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_random_seed_generation.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_reporter_registry.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_reporter_registry.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_reporter_registry.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_reporter_spec_parser.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_reporter_spec_parser.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_reporter_spec_parser.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_result_type.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_result_type.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_result_type.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_reusable_string_stream.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_reusable_string_stream.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_reusable_string_stream.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_run_context.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_run_context.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_run_context.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_section.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_section.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_section.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_singletons.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_singletons.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_singletons.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_source_line_info.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_source_line_info.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_source_line_info.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_startup_exception_registry.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_startup_exception_registry.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_startup_exception_registry.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_stdstreams.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_stdstreams.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_stdstreams.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_string_manip.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_string_manip.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_string_manip.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_stringref.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_stringref.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_stringref.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_tag_alias_registry.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_tag_alias_registry.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_tag_alias_registry.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_test_case_info_hasher.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_case_info_hasher.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_case_info_hasher.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_test_case_registry_impl.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_case_registry_impl.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_case_registry_impl.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_test_case_tracker.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_case_tracker.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_case_tracker.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_test_failure_exception.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_failure_exception.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_failure_exception.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_test_registry.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_registry.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_registry.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_test_spec_parser.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_spec_parser.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_test_spec_parser.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_textflow.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_textflow.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_textflow.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_uncaught_exceptions.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_uncaught_exceptions.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_uncaught_exceptions.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_wildcard_pattern.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_wildcard_pattern.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_wildcard_pattern.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/internal/catch_xmlwriter.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_xmlwriter.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_xmlwriter.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_container_properties.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_container_properties.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_container_properties.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_exception.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_exception.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_exception.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_floating_point.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_floating_point.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_floating_point.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_predicate.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_predicate.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_predicate.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_quantifiers.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_quantifiers.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_quantifiers.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_string.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_string.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_string.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_templated.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_templated.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/catch_matchers_templated.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2.dir/catch2/matchers/internal/catch_matchers_impl.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/internal/catch_matchers_impl.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/matchers/internal/catch_matchers_impl.cpp"
+},
+{
+  "directory": "/sd_data/repo/sys_mon/build/_deps/catch2-build/src",
+  "command": "/usr/bin/c++  -I/sd_data/repo/sys_mon/third_party/catch2/src/catch2/.. -I/sd_data/repo/sys_mon/build/_deps/catch2-build/generated-includes -g -ffile-prefix-map=/sd_data/repo/sys_mon/third_party/catch2/= -std=gnu++17 -o CMakeFiles/Catch2WithMain.dir/catch2/internal/catch_main.cpp.o -c /sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_main.cpp",
+  "file": "/sd_data/repo/sys_mon/third_party/catch2/src/catch2/internal/catch_main.cpp"
+}
+]
