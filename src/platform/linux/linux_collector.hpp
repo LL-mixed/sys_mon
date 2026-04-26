@@ -2,6 +2,7 @@
 #include "platform/platform_collector.hpp"
 #include <string>
 #include <memory>
+#include <vector>
 
 namespace sys_mon {
 
@@ -17,6 +18,9 @@ public:
 
 private:
     std::string sys_path_;
+    std::vector<ProcessInfo> collectTopProcesses(int top_n = 10);
+    std::vector<GPUStatus> collectGPUStatus();
+    void collectGPUStatic(std::vector<GPUInfo>& gpus);
 };
 
 } // namespace sys_mon

@@ -8,6 +8,8 @@ target_sources(sys_mon_core PRIVATE
     linux_collector.cpp
 )
 
+target_link_libraries(sys_mon_core PRIVATE dl)
+
 if(LIBSENSORS_FOUND)
     target_compile_definitions(sys_mon_core PRIVATE HAS_LIBSENSORS)
     target_link_libraries(sys_mon_core PRIVATE PkgConfig::LIBSENSORS)

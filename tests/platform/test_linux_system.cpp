@@ -39,3 +39,19 @@ TEST_CASE("LinuxCollector reads listening TCP ports", "[linux_system]") {
     REQUIRE(found_22);
     REQUIRE(found_53);
 }
+
+TEST_CASE("LinuxCollector collects top processes", "[linux_system]") {
+    std::string fixture_path = TEST_FIXTURE_PATH;
+    sys_mon::LinuxCollector collector(fixture_path);
+    auto live = collector.collectSystemLive();
+    REQUIRE(!live.top_processes.empty());
+    // Processes are sorted by cpu_pct descending
+    REQUIRE(live.top_processes.size() >= 2);
+    REQUIRE(live.top_processes[0].name == "chrome");
+    REQUIRE(live.top_processes[0].pid == 100);
+    REQUIRE(live.top_processes[0].cpu_pct > 0.0f);
+    REQUIRE(live.top_processes[1].name == "firefox");
+    REQUIRE(live.top_processes[1].pid == 200);
+    // Chrome should have higher CPU than firefox
+    REQUIRE(live.top_processes[0].cpu_pct > live.top_processes[1].cpu_pct);
+}

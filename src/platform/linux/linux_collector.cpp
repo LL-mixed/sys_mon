@@ -5,6 +5,8 @@
 #include <sstream>
 #include <filesystem>
 #include <algorithm>
+#include <regex>
+#include <dlfcn.h>
 
 namespace fs = std::filesystem;
 
@@ -125,8 +127,24 @@ HardwareStatic LinuxCollector::collectHardwareStatic() {
     auto block_entries = listDirectory(block_path);
 
     for (const auto& dev_name : block_entries) {
+        // Skip loop devices
+        if (dev_name.find("loop") == 0) {
+            continue;
+        }
+
         DiskInfo disk;
         disk.device = dev_name;
+
+        // Detect SSD vs HDD from rotational flag
+        std::string rotational_path = block_path + dev_name + "/queue/rotational";
+        std::string rotational_content = readFile(rotational_path);
+        if (!rotational_content.empty()) {
+            auto end = rotational_content.find_last_not_of(" \t\r\n");
+            if (end != std::string::npos) {
+                rotational_content = rotational_content.substr(0, end + 1);
+            }
+            disk.type = (rotational_content == "0") ? "SSD" : "HDD";
+        }
 
         // Read device model
         std::string model_path = block_path + dev_name + "/device/model";
@@ -172,7 +190,8 @@ HardwareStatic LinuxCollector::collectHardwareStatic() {
         hw.disks.push_back(disk);
     }
 
-    // GPU left empty for now
+    // GPU info
+    collectGPUStatic(hw.gpus);
 
     return hw;
 }
@@ -311,8 +330,147 @@ HardwareStatus LinuxCollector::collectHardwareStatus() {
         }
     }
 
-    // Disk health and GPU status left empty for now
+    // Disk health left empty for now
+
+    // GPU status
+    status.gpus = collectGPUStatus();
+
     return status;
+}
+
+std::vector<ProcessInfo> LinuxCollector::collectTopProcesses(int top_n) {
+    std::vector<ProcessInfo> all_procs;
+
+    // Read total system ticks from /proc/stat
+    uint64_t total_system_ticks = 0;
+    auto stat_lines = readLines(sys_path_ + "proc/stat");
+    if (!stat_lines.empty()) {
+        std::istringstream iss(stat_lines[0]);
+        std::string cpu_label;
+        iss >> cpu_label; // skip "cpu"
+        uint64_t tick;
+        while (iss >> tick) {
+            total_system_ticks += tick;
+        }
+    }
+    if (total_system_ticks == 0) {
+        total_system_ticks = 1; // avoid division by zero
+    }
+
+    // Read MemTotal for memory percentage
+    uint64_t mem_total_kb = 0;
+    auto mem_lines = readLines(sys_path_ + "proc/meminfo");
+    for (const auto& line : mem_lines) {
+        if (line.find("MemTotal:") == 0) {
+            auto val = extractValue(line);
+            auto kb_pos = val.find(" kB");
+            if (kb_pos != std::string::npos) {
+                val = val.substr(0, kb_pos);
+            }
+            auto start = val.find_first_not_of(" \t");
+            auto end = val.find_last_not_of(" \t");
+            if (start != std::string::npos && end != std::string::npos) {
+                val = val.substr(start, end - start + 1);
+            }
+            try { mem_total_kb = std::stoull(val); } catch (...) {}
+            break;
+        }
+    }
+
+    // Enumerate /proc for PID directories
+    std::string proc_path = sys_path_ + "proc";
+    auto proc_entries = listDirectory(proc_path);
+    std::regex pid_regex("^[0-9]+$");
+
+    for (const auto& entry : proc_entries) {
+        if (!std::regex_match(entry, pid_regex)) {
+            continue;
+        }
+
+        ProcessInfo proc;
+        proc.pid = static_cast<pid_t>(std::stoi(entry));
+
+        // Read /proc/{pid}/stat
+        std::string stat_path = proc_path + "/" + entry + "/stat";
+        std::string stat_content = readFile(stat_path);
+        if (stat_content.empty()) continue;
+
+        // Field 2 (comm) is in parentheses and may contain spaces.
+        // Find the last ')' to handle comm with spaces/parens.
+        auto close_paren = stat_content.rfind(')');
+        if (close_paren == std::string::npos) continue;
+
+        // Extract comm: between first '(' and last ')'
+        auto open_paren = stat_content.find('(');
+        if (open_paren == std::string::npos) continue;
+        proc.name = stat_content.substr(open_paren + 1, close_paren - open_paren - 1);
+
+        // Fields after the closing paren are space-separated.
+        // Fields are 1-indexed. After comm (field 2), the next fields start at 3.
+        // So the string after ') ' starts at field 3.
+        // utime is field 14, stime is field 15.
+        // Fields after comm: 3(state) 4(ppid) ... 14(utime) 15(stime)
+        // That means utime is the 12th field after the closing paren.
+        std::string after_comm = stat_content.substr(close_paren + 1);
+        std::istringstream fields(after_comm);
+        std::vector<std::string> tokens;
+        std::string tok;
+        while (fields >> tok) {
+            tokens.push_back(tok);
+        }
+
+        // tokens[0] = state (field 3), tokens[11] = utime (field 14), tokens[12] = stime (field 15)
+        uint64_t utime = 0, stime = 0;
+        try {
+            if (tokens.size() > 11) utime = std::stoull(tokens[11]);
+            if (tokens.size() > 12) stime = std::stoull(tokens[12]);
+        } catch (...) {
+            continue;
+        }
+
+        uint64_t total_ticks = utime + stime;
+        proc.cpu_pct = static_cast<float>(total_ticks * 100) / static_cast<float>(total_system_ticks);
+
+        // Read /proc/{pid}/status for VmRSS
+        std::string status_path = proc_path + "/" + entry + "/status";
+        auto status_lines = readLines(status_path);
+        uint64_t vm_rss_kb = 0;
+        for (const auto& sl : status_lines) {
+            if (sl.find("VmRSS:") == 0) {
+                auto val = extractValue(sl);
+                auto kb_pos = val.find(" kB");
+                if (kb_pos != std::string::npos) {
+                    val = val.substr(0, kb_pos);
+                }
+                auto start = val.find_first_not_of(" \t");
+                auto end = val.find_last_not_of(" \t");
+                if (start != std::string::npos && end != std::string::npos) {
+                    val = val.substr(start, end - start + 1);
+                }
+                try { vm_rss_kb = std::stoull(val); } catch (...) {}
+                break;
+            }
+        }
+
+        if (mem_total_kb > 0) {
+            proc.mem_pct = static_cast<float>(vm_rss_kb * 100) / static_cast<float>(mem_total_kb);
+        }
+
+        all_procs.push_back(proc);
+    }
+
+    // Sort by cpu_pct descending
+    std::sort(all_procs.begin(), all_procs.end(),
+        [](const ProcessInfo& a, const ProcessInfo& b) {
+            return a.cpu_pct > b.cpu_pct;
+        });
+
+    // Take top N
+    if (static_cast<int>(all_procs.size()) > top_n) {
+        all_procs.resize(top_n);
+    }
+
+    return all_procs;
 }
 
 SystemLive LinuxCollector::collectSystemLive() {
@@ -435,8 +593,178 @@ SystemLive LinuxCollector::collectSystemLive() {
     parseTcpFile(sys_path_ + "proc/net_tcp", "tcp");
     parseTcpFile(sys_path_ + "proc/net_tcp6", "tcp6");
 
-    // Top processes: skip for now
+    // Top processes
+    live.top_processes = collectTopProcesses(10);
+
     return live;
+}
+
+void LinuxCollector::collectGPUStatic(std::vector<GPUInfo>& gpus) {
+    void* handle = dlopen("libnvidia-ml.so.1", RTLD_LAZY);
+    if (!handle) return;
+
+    // Function typedefs
+    using nvmlInit_t = int(*)();
+    using nvmlShutdown_t = int(*)();
+    using nvmlDeviceGetCount_t = int(*)(unsigned int*);
+    using nvmlDeviceGetHandleByIndex_t = int(*)(unsigned int, void**);
+    using nvmlDeviceGetName_t = int(*)(void*, char*, unsigned int);
+    struct NvmlMemory { uint64_t total; uint64_t free; uint64_t used; };
+    using nvmlDeviceGetMemoryInfo_t = int(*)(void*, NvmlMemory*);
+
+    auto fnInit = reinterpret_cast<nvmlInit_t>(dlsym(handle, "nvmlInit_v2"));
+    auto fnShutdown = reinterpret_cast<nvmlShutdown_t>(dlsym(handle, "nvmlShutdown"));
+    auto fnGetCount = reinterpret_cast<nvmlDeviceGetCount_t>(dlsym(handle, "nvmlDeviceGetCount_v2"));
+    auto fnGetHandle = reinterpret_cast<nvmlDeviceGetHandleByIndex_t>(dlsym(handle, "nvmlDeviceGetHandleByIndex_v2"));
+    auto fnGetName = reinterpret_cast<nvmlDeviceGetName_t>(dlsym(handle, "nvmlDeviceGetName"));
+    auto fnGetMemInfo = reinterpret_cast<nvmlDeviceGetMemoryInfo_t>(dlsym(handle, "nvmlDeviceGetMemoryInfo"));
+
+    if (!fnInit || !fnShutdown || !fnGetCount || !fnGetHandle || !fnGetName || !fnGetMemInfo) {
+        dlclose(handle);
+        return;
+    }
+
+    if (fnInit() != 0) {
+        dlclose(handle);
+        return;
+    }
+
+    unsigned int count = 0;
+    if (fnGetCount(&count) != 0) {
+        fnShutdown();
+        dlclose(handle);
+        return;
+    }
+
+    for (unsigned int i = 0; i < count; ++i) {
+        void* dev_handle = nullptr;
+        if (fnGetHandle(i, &dev_handle) != 0) continue;
+
+        GPUInfo gpu;
+        gpu.vendor = "NVIDIA";
+
+        char name[256] = {};
+        fnGetName(dev_handle, name, sizeof(name));
+        gpu.model = name;
+
+        NvmlMemory mem = {};
+        fnGetMemInfo(dev_handle, &mem);
+        gpu.vram_bytes = mem.total;
+
+        gpus.push_back(gpu);
+    }
+
+    fnShutdown();
+    dlclose(handle);
+}
+
+std::vector<GPUStatus> LinuxCollector::collectGPUStatus() {
+    std::vector<GPUStatus> result;
+
+    void* handle = dlopen("libnvidia-ml.so.1", RTLD_LAZY);
+    if (!handle) {
+        // Try sysfs fallback: check /sys/class/drm/card*/device/uevent for DRIVER=nvidia
+        std::string drm_path = sys_path_ + "sys/class/drm";
+        auto drm_entries = listDirectory(drm_path);
+        for (const auto& entry : drm_entries) {
+            if (entry.find("card") != 0) continue;
+            std::string uevent_path = drm_path + "/" + entry + "/device/uevent";
+            auto uevent_content = readFile(uevent_path);
+            if (uevent_content.find("DRIVER=nvidia") == std::string::npos) continue;
+
+            // Basic info from sysfs — limited data available
+            GPUStatus gs;
+            gs.device = entry;
+            gs.gpu_util_pct = 0.0f;
+            gs.mem_util_pct = 0.0f;
+            gs.vram_used_bytes = 0;
+            gs.temperature = 0.0f;
+            result.push_back(gs);
+        }
+        return result;
+    }
+
+    // Function typedefs
+    using nvmlInit_t = int(*)();
+    using nvmlShutdown_t = int(*)();
+    using nvmlDeviceGetCount_t = int(*)(unsigned int*);
+    using nvmlDeviceGetHandleByIndex_t = int(*)(unsigned int, void**);
+    using nvmlDeviceGetName_t = int(*)(void*, char*, unsigned int);
+
+    struct NvmlUtilization { unsigned int gpu; unsigned int memory; };
+    using nvmlDeviceGetUtilization_t = int(*)(void*, NvmlUtilization*);
+
+    struct NvmlMemory { uint64_t total; uint64_t free; uint64_t used; };
+    using nvmlDeviceGetMemoryInfo_t = int(*)(void*, NvmlMemory*);
+
+    // NVML_TEMPERATURE_GPU = 0
+    using nvmlDeviceGetTemperature_t = int(*)(void*, unsigned int, unsigned int*);
+
+    auto fnInit = reinterpret_cast<nvmlInit_t>(dlsym(handle, "nvmlInit_v2"));
+    auto fnShutdown = reinterpret_cast<nvmlShutdown_t>(dlsym(handle, "nvmlShutdown"));
+    auto fnGetCount = reinterpret_cast<nvmlDeviceGetCount_t>(dlsym(handle, "nvmlDeviceGetCount_v2"));
+    auto fnGetHandle = reinterpret_cast<nvmlDeviceGetHandleByIndex_t>(dlsym(handle, "nvmlDeviceGetHandleByIndex_v2"));
+    auto fnGetName = reinterpret_cast<nvmlDeviceGetName_t>(dlsym(handle, "nvmlDeviceGetName"));
+    auto fnGetUtil = reinterpret_cast<nvmlDeviceGetUtilization_t>(dlsym(handle, "nvmlDeviceGetUtilizationRates"));
+    auto fnGetMemInfo = reinterpret_cast<nvmlDeviceGetMemoryInfo_t>(dlsym(handle, "nvmlDeviceGetMemoryInfo"));
+    auto fnGetTemp = reinterpret_cast<nvmlDeviceGetTemperature_t>(dlsym(handle, "nvmlDeviceGetTemperature"));
+
+    if (!fnInit || !fnShutdown || !fnGetCount || !fnGetHandle) {
+        dlclose(handle);
+        return result;
+    }
+
+    if (fnInit() != 0) {
+        dlclose(handle);
+        return result;
+    }
+
+    unsigned int count = 0;
+    if (fnGetCount(&count) != 0) {
+        fnShutdown();
+        dlclose(handle);
+        return result;
+    }
+
+    for (unsigned int i = 0; i < count; ++i) {
+        void* dev_handle = nullptr;
+        if (fnGetHandle(i, &dev_handle) != 0) continue;
+
+        GPUStatus gs;
+        gs.device = "nvidia" + std::to_string(i);
+        gs.gpu_util_pct = 0.0f;
+        gs.mem_util_pct = 0.0f;
+        gs.vram_used_bytes = 0;
+        gs.temperature = 0.0f;
+
+        if (fnGetUtil) {
+            NvmlUtilization util = {};
+            if (fnGetUtil(dev_handle, &util) == 0) {
+                gs.gpu_util_pct = static_cast<float>(util.gpu);
+                gs.mem_util_pct = static_cast<float>(util.memory);
+            }
+        }
+
+        if (fnGetMemInfo) {
+            NvmlMemory mem = {};
+            if (fnGetMemInfo(dev_handle, &mem) == 0) {
+                gs.vram_used_bytes = mem.used;
+            }
+        }
+
+        if (fnGetTemp) {
+            unsigned int temp = 0;
+            if (fnGetTemp(dev_handle, 0 /* NVML_TEMPERATURE_GPU */, &temp) == 0) {
+                gs.temperature = static_cast<float>(temp);
+            }
+        }
+
+        result.push_back(gs);
+    }
+
+    fnShutdown();
+    dlclose(handle);
+    return result;
 }
 
 std::unique_ptr<PlatformCollector> createPlatformCollector() {
