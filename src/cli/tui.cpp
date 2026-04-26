@@ -26,7 +26,7 @@ std::string formatBytes(uint64_t bytes) {
         unit++;
     }
     std::ostringstream oss;
-    oss << std::fixed << std::setprecision(1) << size << " " << units[unit];
+    oss << std::fixed << std::setprecision(1) << size << units[unit];
     return oss.str();
 }
 
@@ -36,185 +36,201 @@ std::string formatFloat(double val, int precision = 1) {
     return oss.str();
 }
 
-Element renderHardware(const HardwareStatic& hw_static,
-                       const HardwareStatus& hw_status) {
-    Elements sections;
-
-    // CPU section
-    Elements cpu_elements;
-    cpu_elements.push_back(text("CPU") | bold | underlined);
-    cpu_elements.push_back(
-        hbox({text("  Model:   "), text(hw_static.cpu.model)}));
-    cpu_elements.push_back(
-        hbox({text("  Vendor:  "), text(hw_static.cpu.vendor)}));
-    cpu_elements.push_back(hbox(
-        {text("  Cores:   "),
-         text(std::to_string(hw_static.cpu.cores) + "C/" +
-              std::to_string(hw_static.cpu.threads) + "T")}));
-
-    if (hw_status.cpu_temp) {
-        cpu_elements.push_back(hbox(
-            {text("  Temp:    "),
-             text(formatFloat(hw_status.cpu_temp->current, 1) + " C"
-                  " (max: " +
-                  formatFloat(hw_status.cpu_temp->max_threshold, 0) + " C)")}));
-    }
-    sections.push_back(vbox(cpu_elements));
-    sections.push_back(separator());
-
-    // Memory section
-    Elements mem_elements;
-    mem_elements.push_back(text("Memory") | bold | underlined);
-    mem_elements.push_back(
-        hbox({text("  Total: "), text(formatBytes(hw_static.memory.total_bytes))}));
-    if (!hw_static.memory.type.empty()) {
-        mem_elements.push_back(
-            hbox({text("  Type:  "), text(hw_static.memory.type)}));
-    }
-    if (!hw_static.memory.speed.empty()) {
-        mem_elements.push_back(
-            hbox({text("  Speed: "), text(hw_static.memory.speed)}));
-    }
-    sections.push_back(vbox(mem_elements));
-    sections.push_back(separator());
-
-    // Disks section
-    if (!hw_static.disks.empty()) {
-        Elements disk_elements;
-        disk_elements.push_back(text("Disks") | bold | underlined);
-        for (const auto& d : hw_static.disks) {
-            std::string label = d.device + ": " + d.model +
-                                " (" + formatBytes(d.capacity_bytes) + ")";
-            if (!d.type.empty()) {
-                label += " [" + d.type + "]";
-            }
-            disk_elements.push_back(text("  " + label));
-        }
-        sections.push_back(vbox(disk_elements));
-        sections.push_back(separator());
-    }
-
-    // GPUs section
-    if (!hw_static.gpus.empty()) {
-        Elements gpu_elements;
-        gpu_elements.push_back(text("GPUs") | bold | underlined);
-        for (const auto& g : hw_static.gpus) {
-            std::string label = g.vendor + " " + g.model;
-            if (g.vram_bytes > 0) {
-                label += " (" + formatBytes(g.vram_bytes) + " VRAM)";
-            }
-            gpu_elements.push_back(text("  " + label));
-        }
-        sections.push_back(vbox(gpu_elements));
-        sections.push_back(separator());
-    }
-
-    // Battery section
-    if (hw_status.battery) {
-        sections.push_back(vbox({
-            text("Battery") | bold | underlined,
-            hbox({text("  "),
-                  text(std::to_string(static_cast<int>(hw_status.battery->percent)) +
-                       "% (" + hw_status.battery->state + ")")}),
-        }));
-        sections.push_back(separator());
-    }
-
-    // GPU Status section
-    if (!hw_status.gpus.empty()) {
-        Elements gpu_status_elements;
-        gpu_status_elements.push_back(text("GPU Status") | bold | underlined);
-        for (const auto& g : hw_status.gpus) {
-            gpu_status_elements.push_back(text(
-                "  " + g.device + ": " + formatFloat(g.gpu_util_pct, 0) +
-                "% util, " + formatFloat(g.mem_util_pct, 0) + "% mem, " +
-                formatFloat(g.temperature, 0) + " C"));
-        }
-        sections.push_back(vbox(gpu_status_elements));
-    }
-
-    return vbox(sections);
+// Trim model name to fit compact display
+std::string truncate(const std::string& s, size_t max_len) {
+    if (s.size() <= max_len) return s;
+    return s.substr(0, max_len - 2) + "..";
 }
 
-Element renderSystem(const SystemLive& live) {
-    Elements sections;
+// === Left Column: Hardware ===
 
-    // Load
-    sections.push_back(vbox({
-        text("Load Average") | bold | underlined,
-        text("  " + formatFloat(live.load.avg_1m, 2) + "  " +
-             formatFloat(live.load.avg_5m, 2) + "  " +
-             formatFloat(live.load.avg_15m, 2)),
+Element renderCPU(const HardwareStatic& hw, const HardwareStatus& status) {
+    Elements lines;
+    lines.push_back(hbox({
+        text(truncate(hw.cpu.model, 36)) | bold,
     }));
-    sections.push_back(separator());
-
-    // Memory
-    sections.push_back(vbox({
-        text("Memory Usage") | bold | underlined,
-        hbox({text("  Used:      "), text(formatBytes(live.memory.used_bytes))}),
-        hbox({text("  Cached:    "), text(formatBytes(live.memory.cached_bytes))}),
-        hbox({text("  Available: "), text(formatBytes(live.memory.available_bytes))}),
-    }));
-    sections.push_back(separator());
-
-    // Top Processes
-    if (!live.top_processes.empty()) {
-        Elements proc_elements;
-        proc_elements.push_back(text("Top Processes") | bold | underlined);
-        proc_elements.push_back(hbox({
-            text("  "),
-            text(std::string(8, ' ')) | flex,
-            text("PID"),
-            text("  "),
-            text("CPU%   "),
-            text("MEM%   "),
-            text("Name"),
+    std::string cores = std::to_string(hw.cpu.cores) + "C/" +
+                         std::to_string(hw.cpu.threads) + "T";
+    lines.push_back(hbox({text(cores) | dim}));
+    if (status.cpu_temp) {
+        float temp = status.cpu_temp->current;
+        auto temp_color = temp > 80 ? Color::Red :
+                          temp > 60 ? Color::Yellow : Color::Green;
+        lines.push_back(hbox({
+            text(formatFloat(temp, 0) + " C ") | color(temp_color),
+            gauge(temp / (status.cpu_temp->max_threshold > 0
+                          ? status.cpu_temp->max_threshold : 100.0f))
+                | color(temp_color) | flex,
         }));
-        for (const auto& p : live.top_processes) {
-            proc_elements.push_back(hbox({
-                text("  "),
-                text(std::to_string(p.pid)) | flex,
-                text("  "),
-                text(formatFloat(p.cpu_pct, 1) + "%"),
-                text("  "),
-                text(formatFloat(p.mem_pct, 1) + "%"),
-                text("  " + p.name),
-            }));
-        }
-        sections.push_back(vbox(proc_elements));
-        sections.push_back(separator());
     }
+    return window(text(" CPU "), vbox(lines));
+}
 
-    // Network
-    if (!live.net_interfaces.empty()) {
-        Elements net_elements;
-        net_elements.push_back(text("Network Interfaces") | bold | underlined);
-        for (const auto& n : live.net_interfaces) {
-            net_elements.push_back(hbox({
-                text("  " + n.name + ": "),
-                text("RX " + formatBytes(n.rx_bytes) + "  TX " +
-                     formatBytes(n.tx_bytes)),
-            }));
-        }
-        sections.push_back(vbox(net_elements));
-        sections.push_back(separator());
+Element renderMemory(const HardwareStatic& hw, const SystemLive& live) {
+    float used_pct = 0;
+    if (hw.memory.total_bytes > 0) {
+        used_pct = static_cast<float>(live.memory.used_bytes) /
+                   static_cast<float>(hw.memory.total_bytes);
     }
+    auto mem_color = used_pct > 0.9f ? Color::Red :
+                     used_pct > 0.7f ? Color::Yellow : Color::Cyan;
+    return window(text(" Memory "), vbox({
+        hbox({
+            text(formatBytes(live.memory.used_bytes)) | bold,
+            text(" / " + formatBytes(hw.memory.total_bytes)) | dim,
+        }),
+        hbox({
+            text(formatFloat(used_pct * 100, 0) + "% ") | color(mem_color),
+            gauge(used_pct) | color(mem_color) | flex,
+        }),
+    }));
+}
 
-    // Ports
+Element renderGPU(const HardwareStatic& hw, const HardwareStatus& status) {
+    if (hw.gpus.empty()) return vbox(Elements{});
+    Elements lines;
+    for (size_t i = 0; i < hw.gpus.size(); ++i) {
+        if (i > 0) lines.push_back(separator());
+        lines.push_back(text(truncate(hw.gpus[i].model, 34)) | bold);
+        if (i < status.gpus.size()) {
+            const auto& g = status.gpus[i];
+            lines.push_back(hbox({
+                text("GPU "),
+                gauge(g.gpu_util_pct / 100.0f) | color(Color::Green) | flex,
+                text(" " + formatFloat(g.gpu_util_pct, 0) + "%"),
+            }));
+            lines.push_back(hbox({
+                text("Mem "),
+                gauge(g.mem_util_pct / 100.0f) | color(Color::Cyan) | flex,
+                text(" " + formatBytes(g.vram_used_bytes)),
+            }));
+            lines.push_back(text(formatFloat(g.temperature, 0) + " C") | dim);
+        }
+    }
+    return window(text(" GPU "), vbox(lines));
+}
+
+Element renderDisks(const HardwareStatic& hw) {
+    if (hw.disks.empty()) return vbox(Elements{});
+    Elements lines;
+    for (const auto& d : hw.disks) {
+        lines.push_back(hbox({
+            text(d.device + " ") | bold,
+            text(formatBytes(d.capacity_bytes) + " ") | dim,
+            text(d.type.empty() ? "" : "[" + d.type + "]") | dim,
+        }));
+    }
+    return window(text(" Disks "), vbox(lines));
+}
+
+Element renderBattery(const HardwareStatus& status) {
+    if (!status.battery) return vbox(Elements{});
+    float pct = status.battery->percent;
+    auto bat_col = pct < 20 ? Color::Red :
+                   pct < 50 ? Color::Yellow : Color::Green;
+    return window(text(" Battery "), hbox({
+        gauge(pct / 100.0f) | ftxui::color(bat_col) | flex,
+        text(" " + std::to_string(static_cast<int>(pct)) + "% " +
+             status.battery->state),
+    }));
+}
+
+Element renderLeftColumn(const HardwareStatic& hw_static,
+                         const HardwareStatus& hw_status,
+                         const SystemLive& system_live) {
+    Elements boxes;
+    boxes.push_back(renderCPU(hw_static, hw_status));
+    boxes.push_back(renderMemory(hw_static, system_live));
+    if (!hw_static.gpus.empty()) {
+        boxes.push_back(renderGPU(hw_static, hw_status));
+    }
+    if (!hw_static.disks.empty()) {
+        boxes.push_back(renderDisks(hw_static));
+    }
+    if (hw_status.battery) {
+        boxes.push_back(renderBattery(hw_status));
+    }
+    return vbox(boxes);
+}
+
+// === Right Column: System ===
+
+Element renderLoad(const SystemLive& live) {
+    return window(text(" Load "), hbox({
+        text(formatFloat(live.load.avg_1m, 2)) | flex,
+        text("  "),
+        text(formatFloat(live.load.avg_5m, 2)) | flex,
+        text("  "),
+        text(formatFloat(live.load.avg_15m, 2)) | flex,
+    }));
+}
+
+Element renderTopProcesses(const SystemLive& live) {
+    if (live.top_processes.empty()) return vbox(Elements{});
+    // Show top 8 to save space
+    int count = std::min(static_cast<int>(live.top_processes.size()), 8);
+    Elements lines;
+    lines.push_back(hbox({
+        text("  PID  ") | bold,
+        text(" CPU%  ") | bold,
+        text(" MEM%  ") | bold,
+        text("Name") | bold,
+    }));
+    for (int i = 0; i < count; ++i) {
+        const auto& p = live.top_processes[i];
+        std::string cpu_str = formatFloat(p.cpu_pct, 1) + "%";
+        lines.push_back(hbox({
+            text(std::to_string(p.pid)),
+            text(" "),
+            text(std::string(5 > cpu_str.size() ? 5 - cpu_str.size() : 0, ' ')),
+            text(cpu_str) | (p.cpu_pct > 50 ? ftxui::color(Color::Red) :
+                             p.cpu_pct > 10 ? ftxui::color(Color::Yellow) :
+                             nothing),
+            text(" "),
+            text(formatFloat(p.mem_pct, 1) + "%") | dim,
+            text(" "),
+            text(truncate(p.name, 12)),
+        }));
+    }
+    return window(text(" Top Processes "), vbox(lines));
+}
+
+Element renderNetwork(const SystemLive& live) {
+    if (live.net_interfaces.empty()) return vbox(Elements{});
+    Elements lines;
+    for (const auto& n : live.net_interfaces) {
+        lines.push_back(hbox({
+            text(n.name) | bold,
+            text(" "),
+            text("RX " + formatBytes(n.rx_bytes) + "  ") | dim,
+            text("TX " + formatBytes(n.tx_bytes)) | dim,
+        }));
+    }
+    return window(text(" Network "), vbox(lines));
+}
+
+Element renderPorts(const SystemLive& live) {
+    if (live.ports.empty()) return vbox(Elements{});
+    Elements lines;
+    for (const auto& p : live.ports) {
+        lines.push_back(hbox({
+            text(std::to_string(p.port)) | bold,
+            text("/" + p.protocol + " ") | dim,
+            text(p.state),
+        }));
+    }
+    return window(text(" Ports "), vbox(lines));
+}
+
+Element renderRightColumn(const SystemLive& live) {
+    Elements boxes;
+    boxes.push_back(renderLoad(live));
+    boxes.push_back(renderTopProcesses(live));
+    boxes.push_back(renderNetwork(live));
     if (!live.ports.empty()) {
-        Elements port_elements;
-        port_elements.push_back(text("Listening Ports") | bold | underlined);
-        for (const auto& p : live.ports) {
-            port_elements.push_back(hbox({
-                text("  " + std::to_string(p.port) + "/" + p.protocol + " "),
-                text(p.state),
-                text(" pid=" + std::to_string(p.pid)) | dim,
-            }));
-        }
-        sections.push_back(vbox(port_elements));
+        boxes.push_back(renderPorts(live));
     }
-
-    return vbox(sections);
+    return vbox(boxes);
 }
 
 } // anonymous namespace
@@ -222,20 +238,16 @@ Element renderSystem(const SystemLive& live) {
 namespace sys_mon::cli {
 
 int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
-    // Shared state (updated by refresh thread)
     HardwareStatic hw_static;
     HardwareStatus hw_status;
     SystemLive system_live;
-    int current_tab = 0; // 0 = hardware, 1 = system
 
-    // Initial collection
     hw_static = collector->collectHardwareStatic();
     hw_status = collector->collectHardwareStatus();
     system_live = collector->collectSystemLive();
 
     auto screen = ScreenInteractive::Fullscreen();
 
-    // Timer-based refresh using a separate thread
     std::atomic<bool> running{true};
     std::thread refresh_thread([&]() {
         while (running) {
@@ -247,43 +259,32 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
         }
     });
 
-    // Main renderer
     auto renderer = Renderer([&]() {
         auto title_bar = hbox({
-            text(" sys_mon - System Monitor ") | bold | inverted | flex,
-            text(" " + std::to_string(interval_sec) + "s refresh ") | dim,
+            text(" sys_mon ") | bold | inverted,
+            text(" System Monitor ") | inverted | flex,
+            text(" " + std::to_string(interval_sec) + "s | q: quit ") | dim | inverted,
         });
 
-        auto content = (current_tab == 0)
-            ? renderHardware(hw_static, hw_status)
-            : renderSystem(system_live);
+        auto left = renderLeftColumn(hw_static, hw_status, system_live);
+        auto right = renderRightColumn(system_live);
 
-        auto status_bar = hbox({
-            text(" h: hardware | s: system | q: quit "),
-        }) | inverted;
+        auto content = hbox({
+            left | flex,
+            separator(),
+            right | flex,
+        });
 
         return vbox({
             title_bar,
-            separator(),
             content | flex,
-            separator(),
-            status_bar,
         });
     });
 
-    // Handle keyboard input
     auto component = CatchEvent(renderer, [&](Event event) {
         if (event == Event::Character('q') || event == Event::Escape) {
             running = false;
             screen.Exit();
-            return true;
-        }
-        if (event == Event::Character('h')) {
-            current_tab = 0;
-            return true;
-        }
-        if (event == Event::Character('s')) {
-            current_tab = 1;
             return true;
         }
         return false;
