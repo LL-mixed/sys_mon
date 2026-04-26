@@ -87,3 +87,27 @@ TEST_CASE("hardware --json combination", "[cli_args]") {
     REQUIRE(args.category == Category::Hardware);
     REQUIRE(args.mode == Mode::Json);
 }
+
+TEST_CASE("-h sets help flag", "[cli_args]") {
+    char prog[] = "sys_mon";
+    char flag[] = "-h";
+    char* argv[] = {prog, flag, nullptr};
+    auto args = parseArgs(2, argv);
+    REQUIRE(args.help == true);
+}
+
+TEST_CASE("--help sets help flag", "[cli_args]") {
+    char prog[] = "sys_mon";
+    char flag[] = "--help";
+    char* argv[] = {prog, flag, nullptr};
+    auto args = parseArgs(2, argv);
+    REQUIRE(args.help == true);
+}
+
+TEST_CASE("help subcommand sets help flag", "[cli_args]") {
+    char prog[] = "sys_mon";
+    char sub[] = "help";
+    char* argv[] = {prog, sub, nullptr};
+    auto args = parseArgs(2, argv);
+    REQUIRE(args.help == true);
+}

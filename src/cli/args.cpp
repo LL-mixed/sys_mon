@@ -7,7 +7,10 @@ Args parseArgs(int argc, char* argv[]) {
     for (int i = 1; i < argc; ++i) {
         std::string token(argv[i]);
 
-        if (token == "--json") {
+        if (token == "-h" || token == "--help" || token == "help") {
+            args.help = true;
+            return args;
+        } else if (token == "--json") {
             args.mode = Mode::Json;
         } else if (token == "--watch") {
             args.mode = Mode::Watch;

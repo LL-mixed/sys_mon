@@ -153,13 +153,45 @@ static void printSystemLive(const SystemLive& live) {
     }
 }
 
+static void printUsage(const char* prog) {
+    std::cout << "Usage: " << prog << " [OPTIONS] [CATEGORY]" << "\n"
+              << "\n"
+              << "System monitoring tool — hardware and system status at a glance." << "\n"
+              << "\n"
+              << "Categories:" << "\n"
+              << "  hardware        Show hardware info and status only" << "\n"
+              << "  system          Show system live status only" << "\n"
+              << "\n"
+              << "Options:" << "\n"
+              << "  --json          Output in JSON format" << "\n"
+              << "  --watch         Interactive TUI mode (continuous refresh)" << "\n"
+              << "  --interval N    Refresh interval in seconds (default: 1, TUI only)" << "\n"
+              << "  --top N         Show top N processes (default: 10)" << "\n"
+              << "  --list-ports    List open ports only" << "\n"
+              << "  -h, --help      Show this help message" << "\n"
+              << "\n"
+              << "Examples:" << "\n"
+              << "  sys_mon                 Snapshot of all status" << "\n"
+              << "  sys_mon --json          Full status as JSON" << "\n"
+              << "  sys_mon --watch         Live TUI dashboard" << "\n"
+              << "  sys_mon hardware        Hardware info only" << "\n"
+              << "  sys_mon system --json   System status as JSON" << "\n"
+              << "  sys_mon --list-ports    Quick port listing" << "\n";
+}
+
 int main(int argc, char* argv[]) {
     Args args;
     try {
         args = parseArgs(argc, argv);
     } catch (const ParseError& e) {
         std::cerr << "Error: " << e.what() << "\n";
+        std::cerr << "Try '" << (argc > 0 ? argv[0] : "sys_mon") << " --help' for usage." << "\n";
         return 2;
+    }
+
+    if (args.help) {
+        printUsage(argc > 0 ? argv[0] : "sys_mon");
+        return 0;
     }
 
     if (args.mode == Mode::Watch) {

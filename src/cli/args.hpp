@@ -14,6 +14,7 @@ struct Args {
     int      top_n      = 10;
     int      interval   = 1;
     bool     list_ports = false;
+    bool     help       = false;
 };
 
 struct ParseError : std::runtime_error {
