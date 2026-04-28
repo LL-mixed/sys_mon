@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <regex>
 #include <dlfcn.h>
+#include <cstdlib>
 
 namespace fs = std::filesystem;
 
@@ -341,8 +342,13 @@ HardwareStatus LinuxCollector::collectHardwareStatus() {
 std::vector<ProcessInfo> LinuxCollector::collectTopProcesses(int top_n) {
     std::vector<ProcessInfo> all_procs;
 
+    // Load cached previous sample from disk (for cross-invocation delta)
+    if (prev_samples_.empty()) {
+        loadPrevSamples();
+    }
+
     // Read total system ticks from /proc/stat
-    uint64_t total_system_ticks = 0;
+    uint64_t cur_system_ticks = 0;
     auto stat_lines = readLines(sys_path_ + "proc/stat");
     if (!stat_lines.empty()) {
         std::istringstream iss(stat_lines[0]);
@@ -350,12 +356,12 @@ std::vector<ProcessInfo> LinuxCollector::collectTopProcesses(int top_n) {
         iss >> cpu_label; // skip "cpu"
         uint64_t tick;
         while (iss >> tick) {
-            total_system_ticks += tick;
+            cur_system_ticks += tick;
         }
     }
-    if (total_system_ticks == 0) {
-        total_system_ticks = 1; // avoid division by zero
-    }
+
+    uint64_t delta_system = cur_system_ticks - prev_system_ticks_;
+    if (delta_system == 0) delta_system = 1;
 
     // Read MemTotal for memory percentage
     uint64_t mem_total_kb = 0;
@@ -382,6 +388,8 @@ std::vector<ProcessInfo> LinuxCollector::collectTopProcesses(int top_n) {
     auto proc_entries = listDirectory(proc_path);
     std::regex pid_regex("^[0-9]+$");
 
+    std::unordered_map<pid_t, ProcSample> cur_samples;
+
     for (const auto& entry : proc_entries) {
         if (!std::regex_match(entry, pid_regex)) {
             continue;
@@ -395,22 +403,13 @@ std::vector<ProcessInfo> LinuxCollector::collectTopProcesses(int top_n) {
         std::string stat_content = readFile(stat_path);
         if (stat_content.empty()) continue;
 
-        // Field 2 (comm) is in parentheses and may contain spaces.
-        // Find the last ')' to handle comm with spaces/parens.
         auto close_paren = stat_content.rfind(')');
         if (close_paren == std::string::npos) continue;
 
-        // Extract comm: between first '(' and last ')'
         auto open_paren = stat_content.find('(');
         if (open_paren == std::string::npos) continue;
         proc.name = stat_content.substr(open_paren + 1, close_paren - open_paren - 1);
 
-        // Fields after the closing paren are space-separated.
-        // Fields are 1-indexed. After comm (field 2), the next fields start at 3.
-        // So the string after ') ' starts at field 3.
-        // utime is field 14, stime is field 15.
-        // Fields after comm: 3(state) 4(ppid) ... 14(utime) 15(stime)
-        // That means utime is the 12th field after the closing paren.
         std::string after_comm = stat_content.substr(close_paren + 1);
         std::istringstream fields(after_comm);
         std::vector<std::string> tokens;
@@ -419,7 +418,6 @@ std::vector<ProcessInfo> LinuxCollector::collectTopProcesses(int top_n) {
             tokens.push_back(tok);
         }
 
-        // tokens[0] = state (field 3), tokens[11] = utime (field 14), tokens[12] = stime (field 15)
         uint64_t utime = 0, stime = 0;
         try {
             if (tokens.size() > 11) utime = std::stoull(tokens[11]);
@@ -429,7 +427,19 @@ std::vector<ProcessInfo> LinuxCollector::collectTopProcesses(int top_n) {
         }
 
         uint64_t total_ticks = utime + stime;
-        proc.cpu_pct = static_cast<float>(total_ticks * 100) / static_cast<float>(total_system_ticks);
+
+        // Store current sample for next delta calculation
+        cur_samples[proc.pid] = {total_ticks, cur_system_ticks};
+
+        // Delta-based CPU%: compare with previous sample
+        auto it = prev_samples_.find(proc.pid);
+        if (it != prev_samples_.end()) {
+            uint64_t delta_proc = total_ticks - it->second.total_ticks;
+            proc.cpu_pct = static_cast<float>(delta_proc * 100) / static_cast<float>(delta_system);
+        } else {
+            // First sample for this process — show 0 (no delta yet)
+            proc.cpu_pct = 0.0f;
+        }
 
         // Read /proc/{pid}/status for VmRSS
         std::string status_path = proc_path + "/" + entry + "/status";
@@ -458,6 +468,11 @@ std::vector<ProcessInfo> LinuxCollector::collectTopProcesses(int top_n) {
 
         all_procs.push_back(proc);
     }
+
+    // Update state for next sample
+    prev_samples_ = std::move(cur_samples);
+    prev_system_ticks_ = cur_system_ticks;
+    savePrevSamples();
 
     // Sort by cpu_pct descending
     std::sort(all_procs.begin(), all_procs.end(),
@@ -773,6 +788,54 @@ std::unique_ptr<PlatformCollector> createPlatformCollector() {
 
 std::unique_ptr<PlatformCollector> createPlatformCollector(const std::string& fake_sys_path) {
     return std::make_unique<LinuxCollector>(fake_sys_path);
+}
+
+static std::string getCachePath() {
+    const char* tmpdir = std::getenv("XDG_CACHE_HOME");
+    if (!tmpdir || tmpdir[0] == '\0') tmpdir = std::getenv("HOME");
+    if (!tmpdir || tmpdir[0] == '\0') tmpdir = "/tmp";
+    return std::string(tmpdir) + "/.sys_mon_proc_cache";
+}
+
+void LinuxCollector::loadPrevSamples() {
+    auto path = getCachePath();
+    std::ifstream f(path, std::ios::binary);
+    if (!f.is_open()) return;
+
+    uint64_t sys_ticks;
+    f.read(reinterpret_cast<char*>(&sys_ticks), sizeof(sys_ticks));
+    if (!f) return;
+    prev_system_ticks_ = sys_ticks;
+
+    uint32_t count;
+    f.read(reinterpret_cast<char*>(&count), sizeof(count));
+    if (!f) return;
+
+    for (uint32_t i = 0; i < count; ++i) {
+        int32_t pid;
+        uint64_t ticks, st;
+        f.read(reinterpret_cast<char*>(&pid), sizeof(pid));
+        f.read(reinterpret_cast<char*>(&ticks), sizeof(ticks));
+        f.read(reinterpret_cast<char*>(&st), sizeof(st));
+        if (!f) return;
+        prev_samples_[pid] = {ticks, st};
+    }
+}
+
+void LinuxCollector::savePrevSamples() const {
+    auto path = getCachePath();
+    std::ofstream f(path, std::ios::binary | std::ios::trunc);
+    if (!f.is_open()) return;
+
+    f.write(reinterpret_cast<const char*>(&prev_system_ticks_), sizeof(prev_system_ticks_));
+    uint32_t count = static_cast<uint32_t>(prev_samples_.size());
+    f.write(reinterpret_cast<const char*>(&count), sizeof(count));
+
+    for (const auto& [pid, sample] : prev_samples_) {
+        f.write(reinterpret_cast<const char*>(&pid), sizeof(pid));
+        f.write(reinterpret_cast<const char*>(&sample.total_ticks), sizeof(sample.total_ticks));
+        f.write(reinterpret_cast<const char*>(&sample.system_ticks), sizeof(sample.system_ticks));
+    }
 }
 
 } // namespace sys_mon

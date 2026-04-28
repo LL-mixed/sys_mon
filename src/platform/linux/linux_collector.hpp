@@ -3,6 +3,7 @@
 #include <string>
 #include <memory>
 #include <vector>
+#include <unordered_map>
 
 namespace sys_mon {
 
@@ -18,6 +19,18 @@ public:
 
 private:
     std::string sys_path_;
+
+    // Previous sample for delta-based CPU% calculation
+    struct ProcSample {
+        uint64_t total_ticks;   // utime + stime
+        uint64_t system_ticks;  // total from /proc/stat
+    };
+    std::unordered_map<pid_t, ProcSample> prev_samples_;
+    uint64_t prev_system_ticks_ = 0;
+
+    void loadPrevSamples();
+    void savePrevSamples() const;
+
     std::vector<ProcessInfo> collectTopProcesses(int top_n = 10);
     std::vector<GPUStatus> collectGPUStatus();
     void collectGPUStatic(std::vector<GPUInfo>& gpus);
