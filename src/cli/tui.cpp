@@ -165,30 +165,39 @@ Element renderLoad(const SystemLive& live) {
     }));
 }
 
+// Pad/align a string to exact width, right-aligned
+static std::string padLeft(const std::string& s, size_t width) {
+    if (s.size() >= width) return s.substr(0, width);
+    return std::string(width - s.size(), ' ') + s;
+}
+
+// Pad/align a string to exact width, left-aligned
+static std::string padRight(const std::string& s, size_t width) {
+    if (s.size() >= width) return s.substr(0, width);
+    return s + std::string(width - s.size(), ' ');
+}
+
 Element renderTopProcesses(const SystemLive& live) {
     if (live.top_processes.empty()) return vbox(Elements{});
-    // Show top 8 to save space
     int count = std::min(static_cast<int>(live.top_processes.size()), 8);
     Elements lines;
     lines.push_back(hbox({
-        text("  PID  ") | bold,
-        text(" CPU%  ") | bold,
-        text(" MEM%  ") | bold,
+        text(padRight("PID", 7)) | bold,
+        text(padRight("CPU%", 7)) | bold,
+        text(padRight("MEM%", 7)) | bold,
         text("Name") | bold,
     }));
     for (int i = 0; i < count; ++i) {
         const auto& p = live.top_processes[i];
         std::string cpu_str = formatFloat(p.cpu_pct, 1) + "%";
-        lines.push_back(hbox({
-            text(std::to_string(p.pid)),
-            text(" "),
-            text(std::string(5 > cpu_str.size() ? 5 - cpu_str.size() : 0, ' ')),
-            text(cpu_str) | (p.cpu_pct > 50 ? ftxui::color(Color::Red) :
+        auto cpu_decorator = p.cpu_pct > 50 ? ftxui::color(Color::Red) :
                              p.cpu_pct > 10 ? ftxui::color(Color::Yellow) :
-                             nothing),
+                             nothing;
+        lines.push_back(hbox({
+            text(padRight(std::to_string(p.pid), 7)),
+            text(padLeft(cpu_str, 6)) | cpu_decorator,
             text(" "),
-            text(formatFloat(p.mem_pct, 1) + "%") | dim,
-            text(" "),
+            text(padLeft(formatFloat(p.mem_pct, 1) + "%", 6)) | dim,
             text(truncate(p.name, 12)),
         }));
     }
@@ -198,12 +207,18 @@ Element renderTopProcesses(const SystemLive& live) {
 Element renderNetwork(const SystemLive& live) {
     if (live.net_interfaces.empty()) return vbox(Elements{});
     Elements lines;
+    lines.push_back(hbox({
+        text(padRight("Iface", 12)) | bold,
+        text(padLeft("RX", 10)) | bold,
+        text(" "),
+        text(padLeft("TX", 10)) | bold,
+    }));
     for (const auto& n : live.net_interfaces) {
         lines.push_back(hbox({
-            text(n.name) | bold,
+            text(padRight(n.name, 12)) | bold,
+            text(padLeft(formatBytes(n.rx_bytes), 10)) | dim,
             text(" "),
-            text("RX " + formatBytes(n.rx_bytes) + "  ") | dim,
-            text("TX " + formatBytes(n.tx_bytes)) | dim,
+            text(padLeft(formatBytes(n.tx_bytes), 10)) | dim,
         }));
     }
     return window(text(" Network "), vbox(lines));
