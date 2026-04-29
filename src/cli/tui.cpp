@@ -180,12 +180,14 @@ static std::string padRight(const std::string& s, size_t width) {
 Element renderTopProcesses(const SystemLive& live) {
     if (live.top_processes.empty()) return vbox(Elements{});
     int count = std::min(static_cast<int>(live.top_processes.size()), 8);
+    // Column widths: PID=8, CPU%=8, MEM%=8, Name=rest
+    const int W_PID = 8, W_CPU = 8, W_MEM = 8;
     Elements lines;
     lines.push_back(hbox({
-        text(padRight("PID", 7)) | bold,
-        text(padRight("CPU%", 7)) | bold,
-        text(padRight("MEM%", 7)) | bold,
-        text("Name") | bold,
+        text(padLeft("PID", W_PID)) | bold,
+        text(padLeft("CPU%", W_CPU)) | bold,
+        text(padLeft("MEM%", W_MEM)) | bold,
+        text(" Name") | bold,
     }));
     for (int i = 0; i < count; ++i) {
         const auto& p = live.top_processes[i];
@@ -194,11 +196,10 @@ Element renderTopProcesses(const SystemLive& live) {
                              p.cpu_pct > 10 ? ftxui::color(Color::Yellow) :
                              nothing;
         lines.push_back(hbox({
-            text(padRight(std::to_string(p.pid), 7)),
-            text(padLeft(cpu_str, 6)) | cpu_decorator,
-            text(" "),
-            text(padLeft(formatFloat(p.mem_pct, 1) + "%", 6)) | dim,
-            text(truncate(p.name, 12)),
+            text(padLeft(std::to_string(p.pid), W_PID)),
+            text(padLeft(cpu_str, W_CPU)) | cpu_decorator,
+            text(padLeft(formatFloat(p.mem_pct, 1) + "%", W_MEM)) | dim,
+            text(" " + truncate(p.name, 12)),
         }));
     }
     return window(text(" Top Processes "), vbox(lines));
