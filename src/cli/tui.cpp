@@ -102,7 +102,8 @@ Element renderGPU(const HardwareStatic& hw, const HardwareStatus& status) {
             lines.push_back(hbox({
                 text("Mem "),
                 gauge(g.mem_util_pct / 100.0f) | color(Color::Cyan) | flex,
-                text(" " + formatBytes(g.vram_used_bytes)),
+                text(" " + formatBytes(g.vram_used_bytes) + "/" +
+                     formatBytes(i < hw.gpus.size() ? hw.gpus[i].vram_bytes : 0)),
             }));
             lines.push_back(text(formatFloat(g.temperature, 0) + " C") | dim);
         }
@@ -187,7 +188,7 @@ Element renderTopProcesses(const SystemLive& live) {
         text(padLeft("PID", W_PID)) | bold,
         text(padLeft("CPU%", W_CPU)) | bold,
         text(padLeft("MEM%", W_MEM)) | bold,
-        text(" Name") | bold,
+        text("    Name") | bold,
     }));
     for (int i = 0; i < count; ++i) {
         const auto& p = live.top_processes[i];
@@ -199,7 +200,7 @@ Element renderTopProcesses(const SystemLive& live) {
             text(padLeft(std::to_string(p.pid), W_PID)),
             text(padLeft(cpu_str, W_CPU)) | cpu_decorator,
             text(padLeft(formatFloat(p.mem_pct, 1) + "%", W_MEM)) | dim,
-            text(" " + truncate(p.name, 12)),
+            text("    " + truncate(p.name, 12)),
         }));
     }
     return window(text(" Top Processes "), vbox(lines));
