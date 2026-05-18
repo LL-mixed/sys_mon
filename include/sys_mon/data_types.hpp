@@ -74,6 +74,7 @@ struct GPUStatus {
 
 struct HardwareStatus {
     std::optional<CPUTemp>              cpu_temp;
+    std::string                         thermal_pressure; // "Nominal", "Moderate", "Heavy", "Trapping", "Sleeping"
     std::vector<FanSpeed>               fans;
     std::vector<DiskHealth>             disks;
     std::optional<BatteryStatus>        battery;

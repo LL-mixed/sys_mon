@@ -1,3 +1,5 @@
 if(UNIX AND NOT APPLE)
     add_subdirectory(linux)
+elseif(APPLE)
+    add_subdirectory(macos)
 endif()

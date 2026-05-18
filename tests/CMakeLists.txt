@@ -18,6 +18,10 @@ if(UNIX AND NOT APPLE)
         TEST_FIXTURE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/platform/fixtures/"
     )
     # Note: trailing slash is important for path concatenation
+elseif(APPLE)
+    target_sources(sys_mon_tests PRIVATE
+        platform/test_macos.cpp
+    )
 endif()
 
 target_link_libraries(sys_mon_tests PRIVATE sys_mon sys_mon_core Catch2::Catch2WithMain)

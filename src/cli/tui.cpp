@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstdio>
 #include <iomanip>
+#include <mutex>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -62,6 +63,13 @@ Element renderCPU(const HardwareStatic& hw, const HardwareStatus& status) {
                           ? status.cpu_temp->max_threshold : 100.0f))
                 | color(temp_color) | flex,
         }));
+    } else if (!status.thermal_pressure.empty()) {
+        auto tp_color = status.thermal_pressure == "Nominal" ? Color::Green :
+                        status.thermal_pressure == "Moderate" ? Color::Yellow :
+                        Color::Red;
+        lines.push_back(hbox({
+            text("Thermal: " + status.thermal_pressure) | color(tp_color),
+        }));
     }
     return window(text(" CPU "), vbox(lines));
 }
@@ -105,7 +113,13 @@ Element renderGPU(const HardwareStatic& hw, const HardwareStatus& status) {
                 text(" " + formatBytes(g.vram_used_bytes) + "/" +
                      formatBytes(i < hw.gpus.size() ? hw.gpus[i].vram_bytes : 0)),
             }));
-            lines.push_back(text(formatFloat(g.temperature, 0) + " C") | dim);
+            if (g.temperature > 0.0f) {
+                auto temp_color = g.temperature > 80 ? Color::Red :
+                                  g.temperature > 60 ? Color::Yellow : Color::Green;
+                lines.push_back(hbox({
+                    text(formatFloat(g.temperature, 0) + " C") | color(temp_color),
+                }));
+            }
         }
     }
     return window(text(" GPU "), vbox(lines));
@@ -158,11 +172,11 @@ Element renderLeftColumn(const HardwareStatic& hw_static,
 
 Element renderLoad(const SystemLive& live) {
     return window(text(" Load "), hbox({
-        text(formatFloat(live.load.avg_1m, 2)) | flex,
+        text(formatFloat(live.load.avg_1m, 2)) | xflex,
         text("  "),
-        text(formatFloat(live.load.avg_5m, 2)) | flex,
+        text(formatFloat(live.load.avg_5m, 2)) | xflex,
         text("  "),
-        text(formatFloat(live.load.avg_15m, 2)) | flex,
+        text(formatFloat(live.load.avg_15m, 2)) | xflex,
     }));
 }
 
@@ -180,8 +194,7 @@ static std::string padRight(const std::string& s, size_t width) {
 
 Element renderTopProcesses(const SystemLive& live) {
     if (live.top_processes.empty()) return vbox(Elements{});
-    int count = std::min(static_cast<int>(live.top_processes.size()), 8);
-    // Column widths: PID=8, CPU%=8, MEM%=8, Name=rest
+    int count = std::min(static_cast<int>(live.top_processes.size()), 5);
     const int W_PID = 8, W_CPU = 8, W_MEM = 8;
     Elements lines;
     lines.push_back(hbox({
@@ -208,6 +221,15 @@ Element renderTopProcesses(const SystemLive& live) {
 
 Element renderNetwork(const SystemLive& live) {
     if (live.net_interfaces.empty()) return vbox(Elements{});
+    // Filter: only show interfaces with traffic
+    std::vector<const NetInterface*> active;
+    for (const auto& n : live.net_interfaces) {
+        if (n.rx_bytes > 0 || n.tx_bytes > 0) {
+            active.push_back(&n);
+        }
+    }
+    if (active.empty()) return vbox(Elements{});
+    int max_ifaces = std::min(static_cast<int>(active.size()), 6);
     Elements lines;
     lines.push_back(hbox({
         text(padRight("Iface", 12)) | bold,
@@ -215,12 +237,13 @@ Element renderNetwork(const SystemLive& live) {
         text(" "),
         text(padLeft("TX", 10)) | bold,
     }));
-    for (const auto& n : live.net_interfaces) {
+    for (int i = 0; i < max_ifaces; ++i) {
+        const auto* n = active[i];
         lines.push_back(hbox({
-            text(padRight(n.name, 12)) | bold,
-            text(padLeft(formatBytes(n.rx_bytes), 10)) | dim,
+            text(padRight(n->name, 12)) | bold,
+            text(padLeft(formatBytes(n->rx_bytes), 10)) | dim,
             text(" "),
-            text(padLeft(formatBytes(n.tx_bytes), 10)) | dim,
+            text(padLeft(formatBytes(n->tx_bytes), 10)) | dim,
         }));
     }
     return window(text(" Network "), vbox(lines));
@@ -228,24 +251,30 @@ Element renderNetwork(const SystemLive& live) {
 
 Element renderPorts(const SystemLive& live) {
     if (live.ports.empty()) return vbox(Elements{});
+    // Show only LISTEN ports, limit to 6
     Elements lines;
+    int count = 0;
     for (const auto& p : live.ports) {
+        if (p.state != "LISTEN") continue;
+        if (count >= 6) break;
         lines.push_back(hbox({
             text(std::to_string(p.port)) | bold,
             text("/" + p.protocol + " ") | dim,
             text(p.state),
         }));
+        count++;
     }
+    if (lines.empty()) return vbox(Elements{});
     return window(text(" Ports "), vbox(lines));
 }
 
 Element renderRightColumn(const SystemLive& live) {
     Elements boxes;
-    boxes.push_back(renderLoad(live));
-    boxes.push_back(renderTopProcesses(live));
-    boxes.push_back(renderNetwork(live));
+    boxes.push_back(renderLoad(live) | yflex_shrink);
+    boxes.push_back(renderTopProcesses(live) | yflex_shrink);
+    boxes.push_back(renderNetwork(live) | yflex_shrink);
     if (!live.ports.empty()) {
-        boxes.push_back(renderPorts(live));
+        boxes.push_back(renderPorts(live) | yflex_shrink);
     }
     return vbox(boxes);
 }
@@ -266,29 +295,41 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
     auto screen = ScreenInteractive::Fullscreen();
 
     std::atomic<bool> running{true};
+    std::mutex data_mutex;
     std::thread refresh_thread([&]() {
         while (running) {
             std::this_thread::sleep_for(std::chrono::seconds(interval_sec));
             if (!running) break;
-            hw_status = collector->collectHardwareStatus();
-            system_live = collector->collectSystemLive();
+            auto new_status = collector->collectHardwareStatus();
+            auto new_live = collector->collectSystemLive();
+            {
+                std::lock_guard<std::mutex> lock(data_mutex);
+                hw_status = std::move(new_status);
+                system_live = std::move(new_live);
+            }
             screen.PostEvent(Event::Custom);
         }
     });
 
     auto renderer = Renderer([&]() {
+        HardwareStatus status_snapshot;
+        SystemLive live_snapshot;
+        {
+            std::lock_guard<std::mutex> lock(data_mutex);
+            status_snapshot = hw_status;
+            live_snapshot = system_live;
+        }
         auto title_bar = hbox({
             text(" sys_mon ") | bold | inverted,
             text(" System Monitor ") | inverted | flex,
             text(" " + std::to_string(interval_sec) + "s | q: quit ") | dim | inverted,
         });
 
-        auto left = renderLeftColumn(hw_static, hw_status, system_live);
-        auto right = renderRightColumn(system_live);
+        auto left = renderLeftColumn(hw_static, status_snapshot, live_snapshot);
+        auto right = renderRightColumn(live_snapshot);
 
         auto content = hbox({
             left | flex,
-            separator(),
             right | flex,
         });
 

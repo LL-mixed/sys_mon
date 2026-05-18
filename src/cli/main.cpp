@@ -71,6 +71,8 @@ static void printHardwareStatus(const HardwareStatus& status) {
         std::cout << "CPU Temperature: " << std::fixed << std::setprecision(1)
                   << status.cpu_temp->current << " C"
                   << " (max: " << status.cpu_temp->max_threshold << " C)" << "\n";
+    } else if (!status.thermal_pressure.empty()) {
+        std::cout << "Thermal Pressure: " << status.thermal_pressure << "\n";
     }
 
     if (!status.fans.empty()) {
@@ -95,7 +97,11 @@ static void printHardwareStatus(const HardwareStatus& status) {
         std::cout << "GPU Status:" << "\n";
         for (const auto& g : status.gpus) {
             std::cout << "  " << g.device << ": " << g.gpu_util_pct << "% util, "
-                      << g.mem_util_pct << "% mem, " << g.temperature << " C" << "\n";
+                      << g.mem_util_pct << "% mem";
+            if (g.temperature > 0.0f) {
+                std::cout << ", " << std::fixed << std::setprecision(0) << g.temperature << " C";
+            }
+            std::cout << "\n";
         }
     }
     std::cout << "\n";

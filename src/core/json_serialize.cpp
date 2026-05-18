@@ -96,6 +96,9 @@ nlohmann::json toJson(const HardwareStatus& status) {
     if (status.cpu_temp.has_value()) {
         j["cpu_temp"] = toJson(*status.cpu_temp);
     }
+    if (!status.thermal_pressure.empty()) {
+        j["thermal_pressure"] = status.thermal_pressure;
+    }
     j["fans"] = nlohmann::json::array();
     for (const auto& f : status.fans) {
         j["fans"].push_back(toJson(f));
