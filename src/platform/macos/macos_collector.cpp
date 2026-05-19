@@ -17,15 +17,164 @@
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <notify.h>
+#include <netinet/in.h>
 
-#ifdef __APPLE__
 #include <IOKit/IOKitLib.h>
 #include <CoreFoundation/CoreFoundation.h>
-#endif
 
 namespace sys_mon {
 
 namespace {
+
+// === Apple SMC IOKit types and helpers (Intel Macs) ===
+
+#define SMC_KERNEL_INDEX  2
+#define SMC_CMD_READ_KEYINFO  9
+#define SMC_CMD_READ_BYTES    5
+
+typedef char UInt32Char_t[5];
+
+typedef struct {
+    char major;
+    char minor;
+    char build;
+    char reserved[1];
+    uint16_t release;
+} SMCKeyData_vers_t;
+
+typedef struct {
+    uint16_t version;
+    uint16_t length;
+    uint32_t cpuPLimit;
+    uint32_t gpuPLimit;
+    uint32_t memPLimit;
+} SMCKeyData_pLimitData_t;
+
+typedef struct {
+    uint32_t dataSize;
+    uint32_t dataType;
+    char     dataAttributes;
+} SMCKeyData_keyInfo_t;
+
+typedef char SMCBytes_t[32];
+
+typedef struct {
+    uint32_t              key;
+    SMCKeyData_vers_t     vers;
+    SMCKeyData_pLimitData_t pLimitData;
+    SMCKeyData_keyInfo_t  keyInfo;
+    char     result;
+    char     status;
+    char     data8;
+    uint32_t data32;
+    SMCBytes_t bytes;
+} SMCKeyData_t;
+
+typedef struct {
+    UInt32Char_t key;
+    uint32_t     dataSize;
+    UInt32Char_t dataType;
+    SMCBytes_t   bytes;
+} SMCVal_t;
+
+static io_connect_t g_smc_conn = IO_OBJECT_NULL;
+
+kern_return_t smcOpen() {
+    io_iterator_t iter;
+    CFMutableDictionaryRef matching = IOServiceMatching("AppleSMC");
+    kern_return_t kr = IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iter);
+    if (kr != kIOReturnSuccess) return kr;
+
+    io_object_t device = IOIteratorNext(iter);
+    IOObjectRelease(iter);
+    if (device == 0) return kIOReturnNotFound;
+
+    kr = IOServiceOpen(device, mach_task_self(), 0, &g_smc_conn);
+    IOObjectRelease(device);
+    return kr;
+}
+
+kern_return_t smcClose() {
+    if (g_smc_conn != IO_OBJECT_NULL) {
+        kern_return_t kr = IOServiceClose(g_smc_conn);
+        g_smc_conn = IO_OBJECT_NULL;
+        return kr;
+    }
+    return kIOReturnSuccess;
+}
+
+kern_return_t smcCall(int index, SMCKeyData_t* input, SMCKeyData_t* output) {
+    size_t inSize = sizeof(SMCKeyData_t);
+    size_t outSize = sizeof(SMCKeyData_t);
+    return IOConnectCallStructMethod(g_smc_conn, index,
+                                     input, inSize, output, &outSize);
+}
+
+static uint32_t smcStrToU32(const char* str, int size) {
+    uint32_t total = 0;
+    for (int i = 0; i < size; i++) {
+        total += (unsigned char)str[i] << (size - 1 - i) * 8;
+    }
+    return total;
+}
+
+static void smcU32ToStr(char* str, uint32_t val) {
+    snprintf(str, 5, "%c%c%c%c",
+             (unsigned int)val >> 24,
+             (unsigned int)val >> 16,
+             (unsigned int)val >> 8,
+             (unsigned int)val);
+}
+
+kern_return_t smcReadKey(const char* key, SMCVal_t* val) {
+    SMCKeyData_t input = {};
+    SMCKeyData_t output = {};
+    memset(val, 0, sizeof(SMCVal_t));
+
+    strncpy(val->key, key, 4);
+    val->key[4] = '\0';
+
+    input.key = smcStrToU32(key, 4);
+    input.data8 = SMC_CMD_READ_KEYINFO;
+
+    kern_return_t kr = smcCall(SMC_KERNEL_INDEX, &input, &output);
+    if (kr != kIOReturnSuccess) return kr;
+
+    val->dataSize = output.keyInfo.dataSize;
+    smcU32ToStr(val->dataType, output.keyInfo.dataType);
+
+    input.keyInfo.dataSize = val->dataSize;
+    input.data8 = SMC_CMD_READ_BYTES;
+
+    kr = smcCall(SMC_KERNEL_INDEX, &input, &output);
+    if (kr != kIOReturnSuccess) return kr;
+
+    memcpy(val->bytes, output.bytes, sizeof(output.bytes));
+    return kIOReturnSuccess;
+}
+
+// Read temperature (sp78) in °C. Returns 0.0 on failure.
+double smcGetTemperature(const char* key) {
+    SMCVal_t val;
+    if (smcReadKey(key, &val) != kIOReturnSuccess) return 0.0;
+    if (val.dataSize > 0 && strcmp(val.dataType, "sp78") == 0) {
+        int intValue = (val.bytes[0] << 8) | (unsigned char)val.bytes[1];
+        return intValue / 256.0;
+    }
+    return 0.0;
+}
+
+// Read fan RPM (fpe2). Returns negative on failure.
+float smcGetFanRPM(const char* key) {
+    SMCVal_t val;
+    if (smcReadKey(key, &val) != kIOReturnSuccess) return -1.0f;
+    if (val.dataSize > 0 && strcmp(val.dataType, "fpe2") == 0) {
+        return ntohs(*(uint16_t*)val.bytes) / 4.0f;
+    }
+    return -1.0f;
+}
+
+// === Utility functions ===
 
 std::string runCommand(const std::string& cmd) {
     FILE* pipe = popen(cmd.c_str(), "r");
@@ -81,6 +230,7 @@ HardwareStatic MacOSCollector::collectHardwareStatic() {
     // Detect Apple Silicon vs Intel
     bool is_apple_silicon = (hw.cpu.model.find("Apple") == 0);
     hw.cpu.vendor = is_apple_silicon ? "Apple" : "Intel";
+    is_intel_ = !is_apple_silicon;
 
     uint32_t physcpu = 0, logcpu = 0;
     size_t len = sizeof(physcpu);
@@ -224,6 +374,7 @@ HardwareStatic MacOSCollector::collectHardwareStatic() {
         gpu.vram_bytes = is_apple_silicon ? memsize : 0;
         hw.gpus.push_back(gpu);
     }
+    cached_gpu_model_ = gpu_model;
 
     return hw;
 }
@@ -233,9 +384,63 @@ HardwareStatic MacOSCollector::collectHardwareStatic() {
 HardwareStatus MacOSCollector::collectHardwareStatus() {
     HardwareStatus status;
 
-    // --- CPU/GPU Temperature ---
-    // Apple Silicon: temperature sensors are locked by EventSystem.
-    // Fall back to thermal pressure level via Darwin notification system.
+    // --- CPU/GPU Temperature & Fans via SMC (Intel Macs only) ---
+    float gpu_temp_val = 0.0f;
+    if (is_intel_ && smcOpen() == kIOReturnSuccess) {
+        // CPU temperature
+        double cpu_temp = smcGetTemperature("TC0P");
+        if (cpu_temp > 0.0) {
+            CPUTemp ct;
+            ct.current = static_cast<float>(cpu_temp);
+            ct.max_threshold = 105.0f; // Intel Tjmax typical
+            status.cpu_temp = ct;
+        }
+
+        // GPU temperature (read while SMC is open)
+        double gpu_temp = smcGetTemperature("TG0P");
+        if (gpu_temp > 0.0) {
+            gpu_temp_val = static_cast<float>(gpu_temp);
+        }
+
+        // Fans
+        SMCVal_t fnum_val;
+        int total_fans = 0;
+        if (smcReadKey("FNum", &fnum_val) == kIOReturnSuccess && fnum_val.dataSize > 0) {
+            total_fans = smcStrToU32(fnum_val.bytes, fnum_val.dataSize);
+        }
+        for (int i = 0; i < total_fans; ++i) {
+            char key[8];
+            snprintf(key, sizeof(key), "F%dAc", i);
+            float rpm = smcGetFanRPM(key);
+            if (rpm < 0.0f) continue;
+
+            // Get min RPM for display (actual minus minimum)
+            snprintf(key, sizeof(key), "F%dMn", i);
+            float min_rpm = smcGetFanRPM(key);
+
+            // Get fan name
+            snprintf(key, sizeof(key), "F%dID", i);
+            SMCVal_t id_val;
+            std::string fan_name = "Fan " + std::to_string(i);
+            if (smcReadKey(key, &id_val) == kIOReturnSuccess && id_val.dataSize > 4) {
+                const char* name = id_val.bytes + 4;
+                fan_name = name;
+                // Trim trailing whitespace and non-printable chars
+                while (!fan_name.empty() && (fan_name.back() <= ' ' || fan_name.back() == '\x7f')) {
+                    fan_name.pop_back();
+                }
+            }
+
+            FanSpeed fs;
+            fs.label = fan_name;
+            fs.rpm = static_cast<uint32_t>(rpm > min_rpm ? rpm - min_rpm : rpm);
+            status.fans.push_back(fs);
+        }
+
+        smcClose();
+    }
+
+    // --- Thermal Pressure (always available) ---
 
     // --- Thermal Pressure ---
     {
@@ -312,15 +517,17 @@ HardwareStatus MacOSCollector::collectHardwareStatus() {
     }
 
     // --- GPU Status ---
-    // Apple Silicon GPU metrics require root (powermetrics).
-    // Report static info with zero utilization.
-    auto gpu_output = runCommand("system_profiler SPDisplaysDataType 2>/dev/null");
-    auto gpu_lines = splitLines(gpu_output);
-    std::string gpu_model;
-    for (const auto& line : gpu_lines) {
-        auto trimmed = trim(line);
-        if (trimmed.find("Chipset Model:") == 0) {
-            gpu_model = trim(trimmed.substr(14));
+    // GPU model is cached from collectHardwareStatic() to avoid slow system_profiler calls.
+    // Fall back to system_profiler if cache is empty (standalone collectHardwareStatus() call).
+    std::string gpu_model = cached_gpu_model_;
+    if (gpu_model.empty()) {
+        auto gpu_output = runCommand("system_profiler SPDisplaysDataType 2>/dev/null");
+        auto gpu_lines = splitLines(gpu_output);
+        for (const auto& line : gpu_lines) {
+            auto trimmed = trim(line);
+            if (trimmed.find("Chipset Model:") == 0) {
+                gpu_model = trim(trimmed.substr(14));
+            }
         }
     }
     if (!gpu_model.empty()) {
@@ -329,7 +536,7 @@ HardwareStatus MacOSCollector::collectHardwareStatus() {
         gs.gpu_util_pct = 0.0f;
         gs.mem_util_pct = 0.0f;
         gs.vram_used_bytes = 0;
-        gs.temperature = 0.0f;
+        gs.temperature = gpu_temp_val;
         status.gpus.push_back(gs);
     }
 

@@ -71,6 +71,15 @@ Element renderCPU(const HardwareStatic& hw, const HardwareStatus& status) {
             text("Thermal: " + status.thermal_pressure) | color(tp_color),
         }));
     }
+    if (!status.fans.empty()) {
+        Elements fan_parts;
+        for (size_t i = 0; i < status.fans.size(); ++i) {
+            if (i > 0) fan_parts.push_back(text(" | ") | dim);
+            fan_parts.push_back(text(status.fans[i].label + " ") | dim);
+            fan_parts.push_back(text(std::to_string(status.fans[i].rpm) + " RPM"));
+        }
+        lines.push_back(hbox(fan_parts));
+    }
     return window(text(" CPU "), vbox(lines));
 }
 
