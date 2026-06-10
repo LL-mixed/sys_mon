@@ -111,3 +111,11 @@ TEST_CASE("help subcommand sets help flag", "[cli_args]") {
     auto args = parseArgs(2, argv);
     REQUIRE(args.help == true);
 }
+
+TEST_CASE("--gui sets gui mode", "[cli_args]") {
+    char prog[] = "sys_mon";
+    char flag[] = "--gui";
+    char* argv[] = {prog, flag, nullptr};
+    auto args = parseArgs(2, argv);
+    REQUIRE(args.mode == Mode::Gui);
+}

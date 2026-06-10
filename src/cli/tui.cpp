@@ -159,6 +159,42 @@ Element renderBattery(const HardwareStatus& status) {
     }));
 }
 
+// Pad/align a string to exact width, right-aligned
+static std::string padLeft(const std::string& s, size_t width) {
+    if (s.size() >= width) return s.substr(0, width);
+    return std::string(width - s.size(), ' ') + s;
+}
+
+// Pad/align a string to exact width, left-aligned
+static std::string padRight(const std::string& s, size_t width) {
+    if (s.size() >= width) return s.substr(0, width);
+    return s + std::string(width - s.size(), ' ');
+}
+
+Element renderFans(const HardwareStatus& status) {
+    if (status.fans.empty()) return vbox(Elements{});
+    Elements lines;
+    for (const auto& f : status.fans) {
+        auto fan_color = f.rpm > 3000 ? Color::Red :
+                         f.rpm > 1500 ? Color::Yellow : Color::Green;
+        std::string label = f.label.empty()
+                            ? "Fan" : f.label;
+        // suppress duplicate whitespace in label
+        std::string display_label;
+        char prev = 0;
+        for (char c : label) {
+            if (c == ' ' && prev == ' ') continue;
+            display_label += c;
+            prev = c;
+        }
+        lines.push_back(hbox({
+            text(padRight(display_label, 14)),
+            text(padLeft(std::to_string(f.rpm), 5) + " RPM") | color(fan_color),
+        }));
+    }
+    return window(text(" Fans "), vbox(lines));
+}
+
 Element renderLeftColumn(const HardwareStatic& hw_static,
                          const HardwareStatus& hw_status,
                          const SystemLive& system_live) {
@@ -174,6 +210,9 @@ Element renderLeftColumn(const HardwareStatic& hw_static,
     if (hw_status.battery) {
         boxes.push_back(renderBattery(hw_status));
     }
+    if (!hw_status.fans.empty()) {
+        boxes.push_back(renderFans(hw_status));
+    }
     return vbox(boxes);
 }
 
@@ -187,18 +226,6 @@ Element renderLoad(const SystemLive& live) {
         text("  "),
         text(formatFloat(live.load.avg_15m, 2)) | xflex,
     }));
-}
-
-// Pad/align a string to exact width, right-aligned
-static std::string padLeft(const std::string& s, size_t width) {
-    if (s.size() >= width) return s.substr(0, width);
-    return std::string(width - s.size(), ' ') + s;
-}
-
-// Pad/align a string to exact width, left-aligned
-static std::string padRight(const std::string& s, size_t width) {
-    if (s.size() >= width) return s.substr(0, width);
-    return s + std::string(width - s.size(), ' ');
 }
 
 Element renderTopProcesses(const SystemLive& live) {

@@ -14,6 +14,8 @@ Args parseArgs(int argc, char* argv[]) {
             args.mode = Mode::Json;
         } else if (token == "--watch") {
             args.mode = Mode::Watch;
+        } else if (token == "--gui") {
+            args.mode = Mode::Gui;
         } else if (token == "--interval") {
             if (i + 1 >= argc) {
                 throw ParseError("--interval requires a value");

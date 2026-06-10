@@ -9,6 +9,7 @@
 #include <sstream>
 #include <cstdlib>
 #include <cmath>
+#include <unistd.h>
 
 using namespace sys_mon;
 using namespace sys_mon::cli;
@@ -171,6 +172,7 @@ static void printUsage(const char* prog) {
               << "Options:" << "\n"
               << "  --json          Output in JSON format" << "\n"
               << "  --watch         Interactive TUI mode (continuous refresh)" << "\n"
+              << "  --gui           Launch wxPython GUI with system tray" << "\n"
               << "  --interval N    Refresh interval in seconds (default: 1, TUI only)" << "\n"
               << "  --top N         Show top N processes (default: 10)" << "\n"
               << "  --list-ports    List open ports only" << "\n"
@@ -180,6 +182,7 @@ static void printUsage(const char* prog) {
               << "  sys_mon                 Snapshot of all status" << "\n"
               << "  sys_mon --json          Full status as JSON" << "\n"
               << "  sys_mon --watch         Live TUI dashboard" << "\n"
+              << "  sys_mon --gui           wxPython GUI with system tray" << "\n"
               << "  sys_mon hardware        Hardware info only" << "\n"
               << "  sys_mon system --json   System status as JSON" << "\n"
               << "  sys_mon --list-ports    Quick port listing" << "\n";
@@ -203,6 +206,42 @@ int main(int argc, char* argv[]) {
     if (args.mode == Mode::Watch) {
         auto collector = createPlatformCollector();
         return runTUI(std::move(collector), args.interval);
+    }
+
+    if (args.mode == Mode::Gui) {
+        // Find Tauri GUI binary relative to the executable
+        std::string exe_path = argc > 0 ? argv[0] : "sys_mon";
+        char* resolved = realpath(exe_path.c_str(), nullptr);
+        std::string abs_exe = resolved ? resolved : exe_path;
+        free(resolved);
+        // Walk up to project root: build/src/cli/sys_mon -> project root
+        auto pos = abs_exe.rfind('/');
+        if (pos != std::string::npos) pos = abs_exe.rfind('/', pos - 1);
+        if (pos != std::string::npos) pos = abs_exe.rfind('/', pos - 1);
+        if (pos != std::string::npos) pos = abs_exe.rfind('/', pos - 1);
+        // Try release binary first, then debug
+        std::string gui_bin;
+        if (pos != std::string::npos) {
+            std::string root = abs_exe.substr(0, pos + 1);
+            gui_bin = root + "src/tauri-app/src-tauri/target/release/sys-mon-gui";
+            if (access(gui_bin.c_str(), X_OK) != 0) {
+                gui_bin = root + "src/tauri-app/src-tauri/target/x86_64-unknown-linux-gnu/release/sys-mon-gui";
+            }
+            if (access(gui_bin.c_str(), X_OK) != 0) {
+                gui_bin = root + "src/tauri-app/src-tauri/target/debug/sys-mon-gui";
+            }
+            if (access(gui_bin.c_str(), X_OK) != 0) {
+                gui_bin = root + "src/tauri-app/src-tauri/target/x86_64-unknown-linux-gnu/debug/sys-mon-gui";
+            }
+        }
+        if (access(gui_bin.c_str(), X_OK) != 0) {
+            std::cerr << "Error: GUI binary not found. Build it first:\n"
+                      << "  cd src/tauri-app && cargo tauri build\n";
+            return 1;
+        }
+        execl(gui_bin.c_str(), "sys-mon-gui", nullptr);
+        perror("exec failed");
+        return 1;
     }
 
     Monitor monitor;

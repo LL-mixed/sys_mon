@@ -7,3 +7,7 @@ compile_commands.json
 *.so
 *.so.*
 *.d
+node_modules/
+src/tauri-app/src-tauri/target/
+src/tauri-app/dist/
+src/gui/__pycache__/
