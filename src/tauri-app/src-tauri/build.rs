@@ -1,3 +1,5 @@
+use std::process::Command;
+
 fn main() {
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();
     // src-tauri/ -> tauri-app/ -> src/ -> project_root
@@ -24,6 +26,28 @@ fn main() {
         // C++ static archive needs libc++ for new/delete, exceptions, RTTI
         println!("cargo:rustc-link-lib=c++");
     }
+
+    // Embed build metadata for the About panel
+    let git_hash = Command::new("git")
+        .args(["rev-parse", "--short", "HEAD"])
+        .current_dir(&project_root)
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .unwrap_or_else(|| "unknown".to_string())
+        .trim()
+        .to_string();
+    println!("cargo:rustc-env=GIT_HASH={}", git_hash);
+
+    let build_date = Command::new("date")
+        .args(["+%Y-%m-%d %H:%M:%S"])
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .unwrap_or_else(|| "unknown".to_string())
+        .trim()
+        .to_string();
+    println!("cargo:rustc-env=BUILD_DATE={}", build_date);
 
     tauri_build::build()
 }

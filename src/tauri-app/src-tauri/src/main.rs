@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::Manager;
+use tauri::{Manager, menu::{Menu, SubmenuBuilder, PredefinedMenuItem, AboutMetadataBuilder}};
 
 pub static SHOULD_QUIT: AtomicBool = AtomicBool::new(false);
 
@@ -79,6 +79,31 @@ fn main() {
             let ctx = FfiCtx::new()?;
             app.manage(ctx);
             tray::create_tray(app)?;
+
+            // macOS app menu with custom About panel
+            #[cfg(target_os = "macos")]
+            {
+                let handle = app.handle();
+                let menu = Menu::new(handle)?;
+                let app_menu = SubmenuBuilder::new(handle, "System Monitor")
+                    .about(Some(
+                        AboutMetadataBuilder::new()
+                            .name(Some("System Monitor"))
+                            .version(Some(env!("CARGO_PKG_VERSION")))
+                            .credits(Some(format!(
+                                "Git: {}\nBuilt: {}\nAuthor: liliang",
+                                env!("GIT_HASH"),
+                                env!("BUILD_DATE")
+                            )))
+                            .build(),
+                    ))
+                    .separator()
+                    .quit()
+                    .build()?;
+                menu.append(&app_menu)?;
+                app.set_menu(menu)?;
+            }
+
             Ok(())
         })
         .build(tauri::generate_context!())
