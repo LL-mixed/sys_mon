@@ -2,6 +2,9 @@
 add_library(sys_mon_obj OBJECT
     api.cpp
 )
+set_target_properties(sys_mon_obj PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+)
 target_link_libraries(sys_mon_obj PUBLIC
     sys_mon_core
 )
