@@ -11,5 +11,5 @@ node_modules/
 src/tauri-app/src-tauri/target/
 src/tauri-app/dist/
 src/gui/__pycache__/
-gen/schemas/
+src/tauri-app/src-tauri/gen/schemas/
 test_smc_stats
