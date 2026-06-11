@@ -91,7 +91,7 @@ fn main() {
                             .name(Some("System Monitor"))
                             .version(Some(env!("CARGO_PKG_VERSION")))
                             .credits(Some(format!(
-                                "Git: {}\nBuilt: {}\nAuthor: liliang",
+                                "Git: {}\nBuilt: {}\nAuthor: liliang <liliang6@me.com>",
                                 env!("GIT_HASH"),
                                 env!("BUILD_DATE")
                             )))
