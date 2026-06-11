@@ -601,6 +601,7 @@ SystemLive LinuxCollector::collectSystemLive() {
             pi.protocol = protocol;
             pi.state = state_str;
             pi.pid = 0; // pid not available from /proc/net/tcp
+            pi.process_name = "";
             live.ports.push_back(pi);
         }
     };

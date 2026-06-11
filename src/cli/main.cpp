@@ -149,12 +149,14 @@ static void printSystemLive(const SystemLive& live) {
         std::cout << "Open Ports:" << "\n";
         std::cout << "  " << std::left << std::setw(8) << "Port"
                   << std::setw(10) << "Protocol" << std::setw(16) << "State"
-                  << "PID" << "\n";
+                  << std::setw(10) << "PID"
+                  << "Process" << "\n";
         for (const auto& p : live.ports) {
             std::cout << "  " << std::left << std::setw(8) << p.port
                       << std::setw(10) << p.protocol
                       << std::setw(16) << p.state
-                      << p.pid << "\n";
+                      << std::setw(10) << p.pid
+                      << p.process_name << "\n";
         }
         std::cout << "\n";
     }
@@ -254,6 +256,7 @@ int main(int argc, char* argv[]) {
         for (const auto& p : live.ports) {
             std::cout << p.port << "/" << p.protocol << " " << p.state;
             if (p.pid > 0) std::cout << " pid=" << p.pid;
+            if (!p.process_name.empty()) std::cout << " proc=" << p.process_name;
             std::cout << "\n";
         }
         return 0;

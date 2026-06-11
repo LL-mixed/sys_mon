@@ -157,6 +157,7 @@ nlohmann::json toJson(const PortInfo& port) {
         {"protocol", port.protocol},
         {"state", port.state},
         {"pid", static_cast<int>(port.pid)},
+        {"process_name", port.process_name},
     };
 }
 

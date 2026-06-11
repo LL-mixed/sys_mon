@@ -779,64 +779,50 @@ SystemLive MacOSCollector::collectSystemLive() {
         }
     }
 
-    // --- Ports via netstat ---
-    auto netstat_output = runCommand("netstat -an -p tcp 2>/dev/null");
-    auto ns_lines = splitLines(netstat_output);
+    // --- Ports via lsof (includes process name) ---
+    auto parseLsofPorts = [&](const std::string& protocol, const std::string& cmd) {
+        auto output = runCommand(cmd);
+        auto lines = splitLines(output);
 
-    for (const auto& line : ns_lines) {
-        // Lines look like: tcp4  0  0  *.22  *.*  LISTEN
-        if (line.find("tcp") != 0) continue;
+        pid_t current_pid = 0;
+        std::string current_cmd;
 
-        std::istringstream iss(line);
-        std::string proto, recvq, sendq, local, foreign, state;
-        if (!(iss >> proto >> recvq >> sendq >> local >> foreign >> state)) continue;
+        for (const auto& line : lines) {
+            if (line.empty()) continue;
+            char tag = line[0];
+            std::string value = line.substr(1);
 
-        // Skip states we don't care about
-        if (state != "LISTEN" && state != "ESTABLISHED" && state != "TIME_WAIT"
-            && state != "CLOSE_WAIT" && state != "SYN_SENT" && state != "SYN_RECV"
-            && state != "FIN_WAIT_1" && state != "FIN_WAIT_2" && state != "CLOSING"
-            && state != "LAST_ACK") {
-            continue;
-        }
+            if (tag == 'p') {
+                try { current_pid = static_cast<pid_t>(std::stoi(value)); } catch (...) { current_pid = 0; }
+            } else if (tag == 'c') {
+                current_cmd = value;
+            } else if (tag == 'n') {
+                // Skip connected sockets (contain '->')
+                if (value.find("->") != std::string::npos) continue;
 
-        // Extract port from local address
-        // macOS netstat uses '.' as separator: "*.22", "10.0.1.2.49852"
-        // IPv6 uses '.' or ':': "[::].80", ":::80"
-        uint16_t port = 0;
+                auto colon = value.rfind(':');
+                if (colon == std::string::npos) continue;
 
-        auto last_dot = local.rfind('.');
-        if (last_dot != std::string::npos) {
-            try {
-                port = static_cast<uint16_t>(std::stoul(local.substr(last_dot + 1)));
-            } catch (...) {
-                continue;
+                std::string port_str = value.substr(colon + 1);
+                if (port_str.empty() || port_str == "*") continue;
+
+                uint16_t port = 0;
+                try { port = static_cast<uint16_t>(std::stoul(port_str)); } catch (...) { continue; }
+                if (port == 0) continue;
+
+                PortInfo pi;
+                pi.port = port;
+                pi.protocol = protocol;
+                pi.state = (protocol.find("tcp") == 0) ? "LISTEN" : "BOUND";
+                pi.pid = current_pid;
+                pi.process_name = current_cmd;
+                live.ports.push_back(pi);
             }
         }
+    };
 
-        if (port == 0) {
-            // Try colon separator for IPv6
-            auto last_colon = local.rfind(':');
-            if (last_colon != std::string::npos) {
-                try {
-                    port = static_cast<uint16_t>(std::stoul(local.substr(last_colon + 1)));
-                } catch (...) {
-                    continue;
-                }
-            }
-        }
-
-        if (port == 0) continue;
-
-        // Normalize protocol
-        std::string protocol = proto.find("6") != std::string::npos ? "tcp6" : "tcp";
-
-        PortInfo pi;
-        pi.port = port;
-        pi.protocol = protocol;
-        pi.state = state;
-        pi.pid = 0; // PID not available from netstat
-        live.ports.push_back(pi);
-    }
+    parseLsofPorts("tcp", "lsof -Fpcnt -iTCP -sTCP:LISTEN -nP 2>/dev/null");
+    parseLsofPorts("udp", "lsof -Fpcnt -iUDP -nP 2>/dev/null");
 
     // --- CPU utilization ---
     host_cpu_load_info_data_t cpu_info;

@@ -146,9 +146,9 @@ function renderDisks(hw) {
 function renderPorts(live) {
   const ports = (live.ports || []).filter(p => p.state === "LISTEN");
   if (!ports.length) return "";
-  let html = `<table><tr><th>Port</th><th>Proto</th><th>State</th></tr>`;
+  let html = `<table><tr><th>Port</th><th>Proto</th><th>Process</th></tr>`;
   ports.forEach(p => {
-    html += `<tr><td>${p.port}</td><td>${p.protocol}</td><td>${p.state}</td></tr>`;
+    html += `<tr><td>${p.port}</td><td>${p.protocol}</td><td>${p.process_name || ''}</td></tr>`;
   });
   html += `</table>`;
   return html;

@@ -11,7 +11,7 @@ TEST_CASE("No args defaults to snapshot all", "[cli_args]") {
     REQUIRE(args.category == Category::All);
 }
 
-TEST_CASE("--json sets json mode", "[cli_args]") {
+TEST_CASE("json flag sets json mode", "[cli_args]") {
     char prog[] = "sys_mon";
     char flag[] = "--json";
     char* argv[] = {prog, flag, nullptr};
@@ -19,7 +19,7 @@ TEST_CASE("--json sets json mode", "[cli_args]") {
     REQUIRE(args.mode == Mode::Json);
 }
 
-TEST_CASE("--watch sets watch mode", "[cli_args]") {
+TEST_CASE("watch flag sets watch mode", "[cli_args]") {
     char prog[] = "sys_mon";
     char flag[] = "--watch";
     char* argv[] = {prog, flag, nullptr};
@@ -27,7 +27,7 @@ TEST_CASE("--watch sets watch mode", "[cli_args]") {
     REQUIRE(args.mode == Mode::Watch);
 }
 
-TEST_CASE("--watch --interval 2", "[cli_args]") {
+TEST_CASE("watch with interval 2", "[cli_args]") {
     char prog[] = "sys_mon";
     char f1[] = "--watch";
     char f2[] = "--interval";
@@ -54,7 +54,7 @@ TEST_CASE("system subcommand", "[cli_args]") {
     REQUIRE(args.category == Category::System);
 }
 
-TEST_CASE("--top 5 sets top_n", "[cli_args]") {
+TEST_CASE("top flag sets top_n", "[cli_args]") {
     char prog[] = "sys_mon";
     char f1[] = "--top";
     char f2[] = "5";
@@ -63,7 +63,7 @@ TEST_CASE("--top 5 sets top_n", "[cli_args]") {
     REQUIRE(args.top_n == 5);
 }
 
-TEST_CASE("--list-ports flag", "[cli_args]") {
+TEST_CASE("list-ports flag", "[cli_args]") {
     char prog[] = "sys_mon";
     char flag[] = "--list-ports";
     char* argv[] = {prog, flag, nullptr};
@@ -112,7 +112,7 @@ TEST_CASE("help subcommand sets help flag", "[cli_args]") {
     REQUIRE(args.help == true);
 }
 
-TEST_CASE("--gui sets gui mode", "[cli_args]") {
+TEST_CASE("gui flag sets gui mode", "[cli_args]") {
     char prog[] = "sys_mon";
     char flag[] = "--gui";
     char* argv[] = {prog, flag, nullptr};

@@ -308,19 +308,25 @@ Element renderNetwork(const SystemLive& live) {
 Element renderPorts(const SystemLive& live) {
     if (live.ports.empty()) return vbox(Elements{});
     // Show only LISTEN ports, limit to 6
+    const int W_PORT = 7, W_PROTO = 6;
     Elements lines;
+    lines.push_back(hbox({
+        text(padLeft("Port", W_PORT)) | bold,
+        text(padLeft("Proto", W_PROTO)) | bold,
+        text("    Process") | bold,
+    }));
     int count = 0;
     for (const auto& p : live.ports) {
         if (p.state != "LISTEN") continue;
         if (count >= 6) break;
         lines.push_back(hbox({
-            text(std::to_string(p.port)) | bold,
-            text("/" + p.protocol + " ") | dim,
-            text(p.state),
+            text(padLeft(std::to_string(p.port), W_PORT)) | bold,
+            text(padLeft(p.protocol, W_PROTO)) | dim,
+            text("    " + truncate(p.process_name, 16)),
         }));
         count++;
     }
-    if (lines.empty()) return vbox(Elements{});
+    if (lines.size() <= 1) return vbox(Elements{}); // only header, no data
     return window(text(" Ports "), vbox(lines));
 }
 

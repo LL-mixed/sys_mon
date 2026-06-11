@@ -111,8 +111,8 @@ TEST_CASE("SystemLive serialization", "[json]")
         NetInterface{"eth0", 1234567890ULL, 987654321ULL},
     };
     live.ports = {
-        PortInfo{80, "tcp", "LISTEN", 0},
-        PortInfo{443, "tcp", "LISTEN", 0},
+        PortInfo{80, "tcp", "LISTEN", 0, "nginx"},
+        PortInfo{443, "tcp", "LISTEN", 0, "nginx"},
     };
 
     json j = sys_mon::toJson(live);
@@ -152,7 +152,9 @@ TEST_CASE("SystemLive serialization", "[json]")
     REQUIRE(j["ports"][0]["port"] == 80);
     REQUIRE(j["ports"][0]["protocol"] == "tcp");
     REQUIRE(j["ports"][0]["state"] == "LISTEN");
+    REQUIRE(j["ports"][0]["process_name"] == "nginx");
     REQUIRE(j["ports"][1]["port"] == 443);
+    REQUIRE(j["ports"][1]["process_name"] == "nginx");
 }
 
 // === Empty collections ===

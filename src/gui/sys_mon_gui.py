@@ -295,6 +295,7 @@ class SysMonFrame(wx.Frame):
         self.ports_list.InsertColumn(0, "Port", width=60)
         self.ports_list.InsertColumn(1, "Proto", width=55)
         self.ports_list.InsertColumn(2, "State", width=90)
+        self.ports_list.InsertColumn(3, "Process", width=120)
         self.ports_section.content_sizer.Add(self.ports_list, 1, wx.EXPAND | wx.ALL, 2)
 
         right_col = wx.BoxSizer(wx.VERTICAL)
@@ -438,6 +439,7 @@ class SysMonFrame(wx.Frame):
             idx = self.ports_list.InsertItem(self.ports_list.GetItemCount(), str(p.get("port", "")))
             self.ports_list.SetItem(idx, 1, p.get("protocol", ""))
             self.ports_list.SetItem(idx, 2, p.get("state", ""))
+            self.ports_list.SetItem(idx, 3, p.get("process_name", ""))
 
         # Refresh time
         import time

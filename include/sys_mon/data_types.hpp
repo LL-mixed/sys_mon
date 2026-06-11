@@ -114,6 +114,7 @@ struct PortInfo {
     std::string protocol; // tcp, udp
     std::string state;    // LISTEN, ESTABLISHED, etc.
     pid_t       pid;
+    std::string process_name;
 };
 
 struct SystemLive {
