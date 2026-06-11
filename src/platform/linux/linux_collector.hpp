@@ -28,6 +28,10 @@ private:
     std::unordered_map<pid_t, ProcSample> prev_samples_;
     uint64_t prev_system_ticks_ = 0;
 
+    // Previous CPU ticks for system-wide utilization
+    uint64_t prev_cpu_total_ = 0;
+    uint64_t prev_cpu_idle_ = 0;
+
     void loadPrevSamples();
     void savePrevSamples() const;
 

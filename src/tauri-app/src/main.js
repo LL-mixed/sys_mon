@@ -32,16 +32,24 @@ function gaugeHTML(label, valueText, pct, color) {
     </div>`;
 }
 
-function renderCPU(hw, status) {
+function renderCPU(hw, status, live) {
   const cpu = hw.cpu || {};
   const temp = status.cpu_temp;
   let html = `<h3>${cpu.model || "Unknown CPU"}</h3>`;
-  html += `<div class="dim">${cpu.cres || 0}C/${cpu.threads || 0}T</div>`;
+  html += `<div class="dim">${cpu.cores || 0}C/${cpu.threads || 0}T</div>`;
   if (temp) {
     html += gaugeHTML("Temp", `${temp.current.toFixed(0)}°C`,
       temp.max_threshold > 0 ? temp.current / temp.max_threshold : temp.current / 100,
       tempColor(temp.current));
+  } else if (status.thermal_pressure) {
+    const tpColor = status.thermal_pressure === "Nominal" ? "#50c878" :
+                    status.thermal_pressure === "Moderate" ? "#f0c83c" :
+                    status.thermal_pressure === "Heavy" ? "#f05050" :
+                    status.thermal_pressure === "Trapping" ? "#f05050" : "#8c8c8c";
+    html += `<div style="color:${tpColor};font-size:11px;margin-top:2px">Thermal: ${status.thermal_pressure}</div>`;
   }
+  const util = live?.cpu_util_pct || 0;
+  html += gaugeHTML("Util", `${util.toFixed(0)}%`, util / 100, pctColor(util / 100));
   return html;
 }
 
@@ -58,14 +66,15 @@ function renderGPU(hw, status) {
   if (!hw.gpus?.length) return "";
   let html = "";
   hw.gpus.forEach((gi, i) => {
+    if (i >= (status.gpus?.length || 0)) return;
+    const gs = status.gpus[i];
+    const hasData = gs.gpu_util_pct > 0 || gs.vram_used_bytes > 0 || gs.temperature > 0;
+    if (!hasData) return;
     html += `<h3>${gi.model || "GPU"}</h3>`;
-    if (i < (status.gpus?.length || 0)) {
-      const gs = status.gpus[i];
-      html += gaugeHTML("GPU", `${gs.gpu_util_pct.toFixed(0)}%`, gs.gpu_util_pct / 100, "#50c878");
-      const vramPct = gi.vram_bytes > 0 ? gs.vram_used_bytes / gi.vram_bytes : 0;
-      html += gaugeHTML("Mem", `${formatBytes(gs.vram_used_bytes)}/${formatBytes(gi.vram_bytes)}`, vramPct, pctColor(vramPct));
-      html += `<div class="dim" style="color:${tempColor(gs.temperature)}">${gs.temperature.toFixed(0)}°C</div>`;
-    }
+    html += gaugeHTML("GPU", `${gs.gpu_util_pct.toFixed(0)}%`, gs.gpu_util_pct / 100, "#50c878");
+    const vramPct = gi.vram_bytes > 0 ? gs.vram_used_bytes / gi.vram_bytes : 0;
+    html += gaugeHTML("Mem", `${formatBytes(gs.vram_used_bytes)}/${formatBytes(gi.vram_bytes)}`, vramPct, pctColor(vramPct));
+    html += `<div class="dim" style="color:${tempColor(gs.temperature)}">${gs.temperature.toFixed(0)}°C</div>`;
   });
   return html;
 }
@@ -108,7 +117,8 @@ function renderProcesses(live) {
 }
 
 function renderNetwork(live) {
-  const nets = live.net_interfaces || [];
+  const nets = (live.net_interfaces || []).filter(n => n.rx_bytes > 0 || n.tx_bytes > 0);
+  if (!nets.length) return "";
   let html = `<table><tr><th>Interface</th><th>RX</th><th>TX</th></tr>`;
   nets.forEach(n => {
     html += `<tr><td>${n.name}</td><td>${formatBytes(n.rx_bytes)}</td><td>${formatBytes(n.tx_bytes)}</td></tr>`;
@@ -120,14 +130,21 @@ function renderNetwork(live) {
 function renderDisks(hw) {
   if (!hw.disks?.length) return "";
   let html = "";
-  hw.disks.forEach(d => {
-    html += `<div class="disk-row"><span class="bold">${d.device}</span> <span class="dim">${formatBytes(d.capacity_bytes)}</span> ${d.type ? `<span class="dim">[${d.type}]</span>` : ""}</div>`;
+  hw.disks.forEach((d, i) => {
+    const cap = d.capacity_bytes || 0;
+    const free = d.free_bytes || 0;
+    const used = cap > free ? cap - free : 0;
+    const pct = cap > 0 ? used / cap : 0;
+    if (i > 0) html += `<div style="height:8px"></div>`;
+    html += `<div class="disk-row"><span class="bold">${d.device}</span> <span class="dim">${d.type ? '[' + d.type + ']' : ''}</span></div>`;
+    html += `<div class="stat-value">${formatBytes(used)} / ${formatBytes(cap)}</div>`;
+    html += gaugeHTML("Used", `${(pct * 100).toFixed(0)}%`, pct, pctColor(pct));
   });
   return html;
 }
 
 function renderPorts(live) {
-  const ports = live.ports || [];
+  const ports = (live.ports || []).filter(p => p.state === "LISTEN");
   if (!ports.length) return "";
   let html = `<table><tr><th>Port</th><th>Proto</th><th>State</th></tr>`;
   ports.forEach(p => {
@@ -152,7 +169,7 @@ function update(data) {
   const status = data.hardware_status || {};
   const live = data.system_live || {};
 
-  document.getElementById("cpu").innerHTML = renderCPU(hw, status);
+  document.getElementById("cpu").innerHTML = renderCPU(hw, status, live);
   document.getElementById("memory").innerHTML = renderMemory(hw, live);
 
   const gpuEl = document.getElementById("gpu");

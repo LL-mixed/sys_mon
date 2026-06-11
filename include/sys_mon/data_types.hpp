@@ -25,6 +25,7 @@ struct DiskInfo {
     std::string model;
     std::string serial;
     uint64_t    capacity_bytes;
+    uint64_t    free_bytes;
     std::string type;      // SSD, HDD
 };
 
@@ -118,6 +119,7 @@ struct PortInfo {
 struct SystemLive {
     LoadAvg                   load;
     MemoryUsage               memory;
+    float                     cpu_util_pct = 0.0f;
     std::vector<ProcessInfo>  top_processes;
     std::vector<NetInterface> net_interfaces;
     std::vector<PortInfo>     ports;

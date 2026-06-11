@@ -3,10 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/src/style.css" />
     <title>System Monitor</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="title-bar">
+        <h1>System Monitor</h1>
+        <span class="time" id="refresh-time"></span>
+      </div>
+      <div class="dashboard">
+        <div class="column">
+          <div class="section" id="cpu"></div>
+          <div class="section" id="memory"></div>
+          <div class="section" id="gpu" style="display:none"></div>
+          <div class="section" id="disks" style="display:none"></div>
+          <div class="section" id="battery" style="display:none"></div>
+          <div class="section" id="fans" style="display:none"></div>
+        </div>
+        <div class="column">
+          <div class="section"><h2>Load Average</h2><div id="load"></div></div>
+          <div class="section"><h2>Top Processes</h2><div id="processes"></div></div>
+          <div class="section"><h2>Network</h2><div id="network"></div></div>
+          <div class="section" id="ports" style="display:none"><h2>Ports</h2><div id="ports-inner"></div></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

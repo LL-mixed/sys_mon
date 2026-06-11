@@ -45,7 +45,7 @@ std::string truncate(const std::string& s, size_t max_len) {
 
 // === Left Column: Hardware ===
 
-Element renderCPU(const HardwareStatic& hw, const HardwareStatus& status) {
+Element renderCPU(const HardwareStatic& hw, const HardwareStatus& status, const SystemLive& live) {
     Elements lines;
     lines.push_back(hbox({
         text(truncate(hw.cpu.model, 36)) | bold,
@@ -71,6 +71,14 @@ Element renderCPU(const HardwareStatic& hw, const HardwareStatus& status) {
             text("Thermal: " + status.thermal_pressure) | color(tp_color),
         }));
     }
+    float util_pct = live.cpu_util_pct / 100.0f;
+    auto util_color = util_pct > 0.9f ? Color::Red :
+                      util_pct > 0.7f ? Color::Yellow : Color::Green;
+    lines.push_back(hbox({
+        text("Util ") | dim,
+        gauge(util_pct) | color(util_color) | flex,
+        text(" " + formatFloat(live.cpu_util_pct, 0) + "%") | color(util_color),
+    }));
     if (!status.fans.empty()) {
         Elements fan_parts;
         for (size_t i = 0; i < status.fans.size(); ++i) {
@@ -107,30 +115,31 @@ Element renderGPU(const HardwareStatic& hw, const HardwareStatus& status) {
     if (hw.gpus.empty()) return vbox(Elements{});
     Elements lines;
     for (size_t i = 0; i < hw.gpus.size(); ++i) {
-        if (i > 0) lines.push_back(separator());
+        if (i >= status.gpus.size()) continue;
+        const auto& g = status.gpus[i];
+        if (g.gpu_util_pct <= 0.0f && g.vram_used_bytes == 0 && g.temperature <= 0.0f) continue;
+        if (!lines.empty()) lines.push_back(separator());
         lines.push_back(text(truncate(hw.gpus[i].model, 34)) | bold);
-        if (i < status.gpus.size()) {
-            const auto& g = status.gpus[i];
+        lines.push_back(hbox({
+            text("GPU "),
+            gauge(g.gpu_util_pct / 100.0f) | color(Color::Green) | flex,
+            text(" " + formatFloat(g.gpu_util_pct, 0) + "%"),
+        }));
+        lines.push_back(hbox({
+            text("Mem "),
+            gauge(g.mem_util_pct / 100.0f) | color(Color::Cyan) | flex,
+            text(" " + formatBytes(g.vram_used_bytes) + "/" +
+                 formatBytes(hw.gpus[i].vram_bytes)),
+        }));
+        if (g.temperature > 0.0f) {
+            auto temp_color = g.temperature > 80 ? Color::Red :
+                              g.temperature > 60 ? Color::Yellow : Color::Green;
             lines.push_back(hbox({
-                text("GPU "),
-                gauge(g.gpu_util_pct / 100.0f) | color(Color::Green) | flex,
-                text(" " + formatFloat(g.gpu_util_pct, 0) + "%"),
+                text(formatFloat(g.temperature, 0) + " C") | color(temp_color),
             }));
-            lines.push_back(hbox({
-                text("Mem "),
-                gauge(g.mem_util_pct / 100.0f) | color(Color::Cyan) | flex,
-                text(" " + formatBytes(g.vram_used_bytes) + "/" +
-                     formatBytes(i < hw.gpus.size() ? hw.gpus[i].vram_bytes : 0)),
-            }));
-            if (g.temperature > 0.0f) {
-                auto temp_color = g.temperature > 80 ? Color::Red :
-                                  g.temperature > 60 ? Color::Yellow : Color::Green;
-                lines.push_back(hbox({
-                    text(formatFloat(g.temperature, 0) + " C") | color(temp_color),
-                }));
-            }
         }
     }
+    if (lines.empty()) return vbox(Elements{});
     return window(text(" GPU "), vbox(lines));
 }
 
@@ -138,10 +147,21 @@ Element renderDisks(const HardwareStatic& hw) {
     if (hw.disks.empty()) return vbox(Elements{});
     Elements lines;
     for (const auto& d : hw.disks) {
+        uint64_t used = d.capacity_bytes > d.free_bytes ? d.capacity_bytes - d.free_bytes : 0;
+        float used_pct = d.capacity_bytes > 0 ? static_cast<float>(used) / d.capacity_bytes : 0;
+        auto disk_color = used_pct > 0.9f ? Color::Red :
+                          used_pct > 0.7f ? Color::Yellow : Color::Cyan;
         lines.push_back(hbox({
             text(d.device + " ") | bold,
-            text(formatBytes(d.capacity_bytes) + " ") | dim,
             text(d.type.empty() ? "" : "[" + d.type + "]") | dim,
+        }));
+        lines.push_back(hbox({
+            text(formatBytes(used)) | bold,
+            text(" / " + formatBytes(d.capacity_bytes)) | dim,
+        }));
+        lines.push_back(hbox({
+            text(formatFloat(used_pct * 100, 0) + "% ") | color(disk_color),
+            gauge(used_pct) | color(disk_color) | flex,
         }));
     }
     return window(text(" Disks "), vbox(lines));
@@ -199,7 +219,7 @@ Element renderLeftColumn(const HardwareStatic& hw_static,
                          const HardwareStatus& hw_status,
                          const SystemLive& system_live) {
     Elements boxes;
-    boxes.push_back(renderCPU(hw_static, hw_status));
+    boxes.push_back(renderCPU(hw_static, hw_status, system_live));
     boxes.push_back(renderMemory(hw_static, system_live));
     if (!hw_static.gpus.empty()) {
         boxes.push_back(renderGPU(hw_static, hw_status));

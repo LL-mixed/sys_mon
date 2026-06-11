@@ -608,6 +608,31 @@ SystemLive LinuxCollector::collectSystemLive() {
     parseTcpFile(sys_path_ + "proc/net_tcp", "tcp");
     parseTcpFile(sys_path_ + "proc/net_tcp6", "tcp6");
 
+    // --- CPU utilization from /proc/stat ---
+    auto stat_lines = readLines(sys_path_ + "proc/stat");
+    uint64_t cur_cpu_total = 0, cur_cpu_idle = 0;
+    for (const auto& line : stat_lines) {
+        if (line.find("cpu ") == 0) {
+            std::istringstream iss(line.substr(4));
+            uint64_t user, nice, system, idle, iowait, irq, softirq, steal;
+            if (iss >> user >> nice >> system >> idle >> iowait >> irq >> softirq >> steal) {
+                cur_cpu_total = user + nice + system + idle + iowait + irq + softirq + steal;
+                cur_cpu_idle  = idle + iowait;
+            }
+            break;
+        }
+    }
+    if (prev_cpu_total_ > 0 && cur_cpu_total > prev_cpu_total_) {
+        uint64_t total_delta = cur_cpu_total - prev_cpu_total_;
+        uint64_t idle_delta  = cur_cpu_idle - prev_cpu_idle_;
+        if (total_delta > 0) {
+            live.cpu_util_pct = static_cast<float>(total_delta - idle_delta) /
+                                static_cast<float>(total_delta) * 100.0f;
+        }
+    }
+    prev_cpu_total_ = cur_cpu_total;
+    prev_cpu_idle_  = cur_cpu_idle;
+
     // Top processes
     live.top_processes = collectTopProcesses(10);
 

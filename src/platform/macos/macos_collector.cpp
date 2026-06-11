@@ -268,6 +268,7 @@ HardwareStatic MacOSCollector::collectHardwareStatic() {
         std::string protocol;
         bool internal = false;
         uint64_t capacity = 0;
+        uint64_t free = 0;
     };
     std::map<std::string, DriveEntry> drive_map;
 
@@ -298,6 +299,7 @@ HardwareStatic MacOSCollector::collectHardwareStatic() {
             in_physical_drive = false;
             current_capacity = 0;
             current_drive = {};
+            current_drive.free = 0;
         }
 
         if (trimmed.find("Capacity:") == 0) {
@@ -308,6 +310,16 @@ HardwareStatic MacOSCollector::collectHardwareStatic() {
                     std::string num = trimmed.substr(paren + 1, close - paren - 1);
                     num.erase(std::remove(num.begin(), num.end(), ','), num.end());
                     try { current_capacity = std::stoull(num); } catch (...) {}
+                }
+            }
+        } else if (trimmed.find("Free:") == 0) {
+            auto paren = trimmed.find('(');
+            if (paren != std::string::npos) {
+                auto close = trimmed.find(" bytes)", paren);
+                if (close != std::string::npos) {
+                    std::string num = trimmed.substr(paren + 1, close - paren - 1);
+                    num.erase(std::remove(num.begin(), num.end(), ','), num.end());
+                    try { current_drive.free = std::stoull(num); } catch (...) {}
                 }
             }
         } else if (trimmed == "Physical Drive:") {
@@ -341,6 +353,7 @@ HardwareStatic MacOSCollector::collectHardwareStatic() {
         disk.model = entry.device_name;
         disk.type = entry.medium_type.empty() ? "SSD" : entry.medium_type;
         disk.capacity_bytes = entry.capacity;
+        disk.free_bytes = entry.free;
         hw.disks.push_back(disk);
     }
 
@@ -754,6 +767,28 @@ SystemLive MacOSCollector::collectSystemLive() {
         pi.state = state;
         pi.pid = 0; // PID not available from netstat
         live.ports.push_back(pi);
+    }
+
+    // --- CPU utilization ---
+    host_cpu_load_info_data_t cpu_info;
+    mach_msg_type_number_t cpu_count = HOST_CPU_LOAD_INFO_COUNT;
+    if (host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO,
+                        reinterpret_cast<host_info_t>(&cpu_info), &cpu_count) == KERN_SUCCESS) {
+        uint64_t cur_user = cpu_info.cpu_ticks[CPU_STATE_USER];
+        uint64_t cur_sys  = cpu_info.cpu_ticks[CPU_STATE_SYSTEM];
+        uint64_t cur_idle = cpu_info.cpu_ticks[CPU_STATE_IDLE];
+        uint64_t cur_nice = cpu_info.cpu_ticks[CPU_STATE_NICE];
+        uint64_t cur_total = cur_user + cur_sys + cur_idle + cur_nice;
+        if (prev_cpu_total_ticks_ > 0 && cur_total > prev_cpu_total_ticks_) {
+            uint64_t total_delta = cur_total - prev_cpu_total_ticks_;
+            uint64_t idle_delta  = cur_idle - prev_cpu_idle_ticks_;
+            if (total_delta > 0) {
+                live.cpu_util_pct = static_cast<float>(total_delta - idle_delta) /
+                                    static_cast<float>(total_delta) * 100.0f;
+            }
+        }
+        prev_cpu_total_ticks_ = cur_total;
+        prev_cpu_idle_ticks_  = cur_idle;
     }
 
     // Top processes

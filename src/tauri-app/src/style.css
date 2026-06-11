@@ -59,6 +59,7 @@ body {
   flex-direction: column;
   gap: 8px;
   overflow-y: auto;
+  padding-right: 14px;
 }
 
 .column::-webkit-scrollbar { width: 6px; }

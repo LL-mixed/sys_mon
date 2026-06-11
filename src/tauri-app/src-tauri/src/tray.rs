@@ -1,21 +1,59 @@
+use serde_json::Value;
 use tauri::{
-    App, Manager,
+    App, Manager, Runtime,
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     menu::{MenuBuilder, MenuItemBuilder},
 };
 
-pub fn create_tray(app: &App) -> Result<(), Box<dyn std::error::Error>> {
+pub struct TrayState<R: Runtime> {
+    pub cpu_item: tauri::menu::MenuItem<R>,
+    pub mem_item: tauri::menu::MenuItem<R>,
+    pub load_item: tauri::menu::MenuItem<R>,
+    pub battery_item: tauri::menu::MenuItem<R>,
+}
+
+pub fn create_tray<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::Error>> {
+    let info_title = MenuItemBuilder::with_id("info_title", "System Monitor")
+        .enabled(false)
+        .build(app)?;
+    let cpu_item = MenuItemBuilder::with_id("cpu_info", "CPU: --")
+        .enabled(false)
+        .build(app)?;
+    let mem_item = MenuItemBuilder::with_id("mem_info", "Mem: --")
+        .enabled(false)
+        .build(app)?;
+    let load_item = MenuItemBuilder::with_id("load_info", "Load: --")
+        .enabled(false)
+        .build(app)?;
+    let battery_item = MenuItemBuilder::with_id("battery_info", "Battery: --")
+        .enabled(false)
+        .build(app)?;
+
     let show = MenuItemBuilder::with_id("show", "Show Window").build(app)?;
     let refresh = MenuItemBuilder::with_id("refresh", "Refresh").build(app)?;
     let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
 
     let menu = MenuBuilder::new(app)
+        .item(&info_title)
+        .separator()
+        .item(&cpu_item)
+        .item(&mem_item)
+        .item(&load_item)
+        .item(&battery_item)
+        .separator()
         .item(&show)
         .separator()
         .item(&refresh)
         .separator()
         .item(&quit)
         .build()?;
+
+    app.manage(TrayState {
+        cpu_item,
+        mem_item,
+        load_item,
+        battery_item,
+    });
 
     let _tray = TrayIconBuilder::new()
         .icon(app.default_window_icon().cloned().unwrap())
@@ -29,6 +67,7 @@ pub fn create_tray(app: &App) -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
             "quit" => {
+                crate::SHOULD_QUIT.store(true, std::sync::atomic::Ordering::SeqCst);
                 app.exit(0);
             }
             _ => {}
@@ -54,4 +93,58 @@ pub fn create_tray(app: &App) -> Result<(), Box<dyn std::error::Error>> {
         .build(app)?;
 
     Ok(())
+}
+
+pub fn update_tray_info<R: Runtime>(app: &tauri::AppHandle<R>, json: &str) {
+    let app_clone = app.clone();
+    let json = json.to_string();
+    let _ = app.run_on_main_thread(move || {
+        let state = match app_clone.try_state::<TrayState<R>>() {
+            Some(s) => s,
+            None => return,
+        };
+
+        let data: Value = match serde_json::from_str(&json) {
+            Ok(d) => d,
+            Err(_) => return,
+        };
+
+        let hw = &data["hardware_static"];
+        let status = &data["hardware_status"];
+        let live = &data["system_live"];
+
+        let cpu_model = hw["cpu"]["model"].as_str().unwrap_or("Unknown");
+        let cores = hw["cpu"]["cores"].as_u64().unwrap_or(0);
+        let threads = hw["cpu"]["threads"].as_u64().unwrap_or(0);
+        let _ = state
+            .cpu_item
+            .set_text(format!("{}  |  {}C/{}T", cpu_model, cores, threads));
+
+        let total = hw["memory"]["total_bytes"].as_u64().unwrap_or(0);
+        let used = live["memory"]["used_bytes"].as_u64().unwrap_or(0);
+        let mem_text = if total > 0 {
+            let pct = (used as f64 / total as f64 * 100.0) as u64;
+            format!(
+                "Mem: {} / {} GB  ({}%)",
+                used / 1024 / 1024 / 1024,
+                total / 1024 / 1024 / 1024,
+                pct
+            )
+        } else {
+            "Mem: --".to_string()
+        };
+        let _ = state.mem_item.set_text(mem_text);
+
+        let load_1m = live["load"]["avg_1m"].as_f64().unwrap_or(0.0);
+        let _ = state.load_item.set_text(format!("Load: {:.2}", load_1m));
+
+        let battery_text = if let Some(bat) = status["battery"].as_object() {
+            let pct = bat["percent"].as_f64().unwrap_or(0.0);
+            let state_str = bat["state"].as_str().unwrap_or("");
+            format!("Battery: {:.0}% {}", pct, state_str)
+        } else {
+            "Battery: --".to_string()
+        };
+        let _ = state.battery_item.set_text(battery_text);
+    });
 }

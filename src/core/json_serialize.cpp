@@ -25,6 +25,7 @@ nlohmann::json toJson(const DiskInfo& disk) {
         {"model", disk.model},
         {"serial", disk.serial},
         {"capacity_bytes", disk.capacity_bytes},
+        {"free_bytes", disk.free_bytes},
         {"type", disk.type},
     };
 }
@@ -163,6 +164,7 @@ nlohmann::json toJson(const SystemLive& live) {
     nlohmann::json j;
     j["load"] = toJson(live.load);
     j["memory"] = toJson(live.memory);
+    j["cpu_util_pct"] = live.cpu_util_pct;
     j["top_processes"] = nlohmann::json::array();
     for (const auto& p : live.top_processes) {
         j["top_processes"].push_back(toJson(p));

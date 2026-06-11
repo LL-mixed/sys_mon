@@ -13,7 +13,7 @@ TEST_CASE("HardwareStatic serialization", "[json]")
     hw.cpu = CPUInfo{"GenuineIntel", "Intel(R) Core(TM) i7-12700K", 12, 20};
     hw.memory = MemoryInfo{34359738368ULL, "DDR5", "4800 MHz"};
     hw.disks = {
-        DiskInfo{"nvme0n1", "Samsung 980 PRO", "S5GFNA0R123456", 1000204886016ULL, "SSD"},
+        DiskInfo{"nvme0n1", "Samsung 980 PRO", "S5GFNA0R123456", 1000204886016ULL, 0ULL, "SSD"},
     };
     hw.gpus = {
         GPUInfo{"NVIDIA", "GeForce RTX 3080", 10737418240ULL},
@@ -102,6 +102,7 @@ TEST_CASE("SystemLive serialization", "[json]")
     SystemLive live;
     live.load = LoadAvg{1.5f, 2.0f, 2.5f};
     live.memory = MemoryUsage{8589934592ULL, 2147483648ULL, 25769803776ULL};
+    live.cpu_util_pct = 42.0f;
     live.top_processes = {
         ProcessInfo{1001, "chrome", 12.5f, 8.3f},
         ProcessInfo{2048, "firefox", 9.1f, 6.7f},
@@ -125,6 +126,9 @@ TEST_CASE("SystemLive serialization", "[json]")
     REQUIRE(j["memory"]["used_bytes"] == 8589934592ULL);
     REQUIRE(j["memory"]["cached_bytes"] == 2147483648ULL);
     REQUIRE(j["memory"]["available_bytes"] == 25769803776ULL);
+
+    // CPU utilization
+    REQUIRE(j["cpu_util_pct"].get<float>() == Catch::Approx(42.0f));
 
     // Top processes
     REQUIRE(j["top_processes"].is_array());

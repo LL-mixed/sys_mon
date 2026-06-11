@@ -25,6 +25,10 @@ private:
     uint64_t prev_wall_ns_ = 0;
     uint32_t num_cpus_ = 0;
 
+    // Previous CPU ticks for system-wide utilization
+    uint64_t prev_cpu_total_ticks_ = 0;
+    uint64_t prev_cpu_idle_ticks_ = 0;
+
     // Cached from collectHardwareStatic() to avoid system_profiler in hot path
     std::string cached_gpu_model_;
     bool is_intel_ = false;
