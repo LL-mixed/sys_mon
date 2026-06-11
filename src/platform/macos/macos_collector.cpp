@@ -8,6 +8,8 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <set>
+#include <tuple>
 #include <sys/sysctl.h>
 #include <sys/types.h>
 #include <mach/mach.h>
@@ -780,12 +782,15 @@ SystemLive MacOSCollector::collectSystemLive() {
     }
 
     // --- Ports via lsof (includes process name) ---
+    // Deduplicate by (protocol, port, pid) because lsof may list the same
+    // socket multiple times (e.g. IPv4 + IPv6, or multiple threads).
     auto parseLsofPorts = [&](const std::string& protocol, const std::string& cmd) {
         auto output = runCommand(cmd);
         auto lines = splitLines(output);
 
         pid_t current_pid = 0;
         std::string current_cmd;
+        std::set<std::tuple<std::string, uint16_t, pid_t>> seen;
 
         for (const auto& line : lines) {
             if (line.empty()) continue;
@@ -809,6 +814,10 @@ SystemLive MacOSCollector::collectSystemLive() {
                 uint16_t port = 0;
                 try { port = static_cast<uint16_t>(std::stoul(port_str)); } catch (...) { continue; }
                 if (port == 0) continue;
+
+                auto key = std::make_tuple(protocol, port, current_pid);
+                if (seen.count(key)) continue;
+                seen.insert(key);
 
                 PortInfo pi;
                 pi.port = port;
