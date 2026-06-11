@@ -73,7 +73,7 @@ function renderGPU(hw, status) {
     html += `<h3>${gi.model || "GPU"}</h3>`;
     html += gaugeHTML("GPU", `${gs.gpu_util_pct.toFixed(0)}%`, gs.gpu_util_pct / 100, "#50c878");
     const vramPct = gi.vram_bytes > 0 ? gs.vram_used_bytes / gi.vram_bytes : 0;
-    html += gaugeHTML("Mem", `${formatBytes(gs.vram_used_bytes)}/${formatBytes(gi.vram_bytes)}`, vramPct, pctColor(vramPct));
+    html += gaugeHTML("Mem", `${(vramPct * 100).toFixed(0)}%`, vramPct, pctColor(vramPct));
     html += `<div class="dim" style="color:${tempColor(gs.temperature)}">${gs.temperature.toFixed(0)}°C</div>`;
   });
   return html;
