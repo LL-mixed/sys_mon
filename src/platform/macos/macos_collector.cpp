@@ -174,6 +174,56 @@ float smcGetFanRPM(const char* key) {
     return -1.0f;
 }
 
+// === Apple Silicon GPU via IOAccelerator PerformanceStatistics ===
+// Reads GPU utilization and memory usage from IOKit private API.
+// Keys observed on Apple Silicon (M1-M4): "Device Utilization %", "In use system memory"
+bool readAppleSiliconGPUStats(float& out_util_pct, uint64_t& out_vram_used) {
+    out_util_pct = 0.0f;
+    out_vram_used = 0;
+
+    CFMutableDictionaryRef matching = IOServiceMatching("IOAccelerator");
+    if (!matching) return false;
+
+    io_iterator_t iter = 0;
+    kern_return_t kr = IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iter);
+    if (kr != kIOReturnSuccess || iter == 0) return false;
+
+    bool success = false;
+    io_object_t service = 0;
+    while ((service = IOIteratorNext(iter)) != 0) {
+        CFMutableDictionaryRef props = nullptr;
+        kr = IORegistryEntryCreateCFProperties(service, &props, kCFAllocatorDefault, 0);
+        IOObjectRelease(service);
+        if (kr != kIOReturnSuccess || !props) continue;
+
+        CFStringRef psKey = CFSTR("PerformanceStatistics");
+        CFDictionaryRef ps = (CFDictionaryRef)CFDictionaryGetValue(props, psKey);
+        if (ps && CFGetTypeID(ps) == CFDictionaryGetTypeID()) {
+            // Device Utilization %
+            CFNumberRef utilVal = (CFNumberRef)CFDictionaryGetValue(ps, CFSTR("Device Utilization %"));
+            if (utilVal && CFGetTypeID(utilVal) == CFNumberGetTypeID()) {
+                int32_t util = 0;
+                if (CFNumberGetValue(utilVal, kCFNumberSInt32Type, &util)) {
+                    out_util_pct = static_cast<float>(util);
+                    success = true;
+                }
+            }
+            // In use system memory (unified memory, in bytes)
+            CFNumberRef memVal = (CFNumberRef)CFDictionaryGetValue(ps, CFSTR("In use system memory"));
+            if (memVal && CFGetTypeID(memVal) == CFNumberGetTypeID()) {
+                int64_t mem = 0;
+                if (CFNumberGetValue(memVal, kCFNumberSInt64Type, &mem)) {
+                    out_vram_used = static_cast<uint64_t>(mem);
+                }
+            }
+        }
+        CFRelease(props);
+        if (success) break; // Found the GPU accelerator
+    }
+    IOObjectRelease(iter);
+    return success;
+}
+
 // === Utility functions ===
 
 std::string runCommand(const std::string& cmd) {
@@ -550,6 +600,25 @@ HardwareStatus MacOSCollector::collectHardwareStatus() {
         gs.mem_util_pct = 0.0f;
         gs.vram_used_bytes = 0;
         gs.temperature = gpu_temp_val;
+
+        // Apple Silicon: read utilization via IOKit PerformanceStatistics
+        if (!is_intel_) {
+            float gpu_util = 0.0f;
+            uint64_t vram_used = 0;
+            if (readAppleSiliconGPUStats(gpu_util, vram_used)) {
+                gs.gpu_util_pct = gpu_util;
+                gs.vram_used_bytes = vram_used;
+
+                // Compute memory utilization % against total system RAM (unified memory)
+                uint64_t total_mem = 0;
+                size_t tm_len = sizeof(total_mem);
+                sysctlbyname("hw.memsize", &total_mem, &tm_len, nullptr, 0);
+                if (total_mem > 0) {
+                    gs.mem_util_pct = static_cast<float>(vram_used * 100) / static_cast<float>(total_mem);
+                }
+            }
+        }
+
         status.gpus.push_back(gs);
     }
 
