@@ -55,8 +55,11 @@ pub fn create_tray<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::E
         battery_item,
     });
 
+    let tray_icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray-icon.png"))
+        .expect("Failed to load tray icon");
+
     let _tray = TrayIconBuilder::new()
-        .icon(app.default_window_icon().cloned().unwrap())
+        .icon(tray_icon)
         .tooltip("System Monitor")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
