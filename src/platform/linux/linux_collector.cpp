@@ -8,6 +8,7 @@
 #include <regex>
 #include <dlfcn.h>
 #include <cstdlib>
+#include <sys/statvfs.h>
 
 namespace fs = std::filesystem;
 
@@ -64,6 +65,66 @@ std::string extractValue(const std::string& line) {
     // Trim trailing whitespace/newline
     auto end = val.find_last_not_of(" \t\r\n");
     return val.substr(start, end - start + 1);
+}
+
+// Returns true for virtual/non-physical block devices that should be skipped
+bool isVirtualDevice(const std::string& name) {
+    static const char* prefixes[] = {
+        "loop", "nbd", "ram", "zram", "sr", "fd", "md", "dm-",
+        "vd", "xvd", "pmem", "bsg", "sg", "loop"
+    };
+    for (auto p : prefixes) {
+        if (name.find(p) == 0) return true;
+    }
+    return false;
+}
+
+// Build a map of /dev/<dev_name> -> mount_point from /proc/mounts
+std::unordered_map<std::string, std::string> readMountPoints(const std::string& sys_path) {
+    std::unordered_map<std::string, std::string> mounts;
+    std::ifstream ifs(sys_path + "proc/mounts");
+    if (!ifs.is_open()) return mounts;
+    std::string line;
+    while (std::getline(ifs, line)) {
+        std::istringstream iss(line);
+        std::string dev, mp, fs;
+        if (iss >> dev >> mp >> fs) {
+            // Skip pseudo filesystems
+            if (fs == "proc" || fs == "sysfs" || fs == "devtmpfs" ||
+                fs == "tmpfs" || fs == "devpts" || fs == "cgroup" ||
+                fs == "cgroup2" || fs == "pstore" || fs == "bpf" ||
+                fs == "tracefs" || fs == "debugfs" || fs == "fusectl" ||
+                fs == "configfs" || fs == "securityfs" || fs == "mqueue" ||
+                fs == "hugetlbfs" || fs == "autofs" || fs == "rpc_pipefs" ||
+                fs == "nsfs" || fs == "binfmt_misc" || fs == "squashfs") {
+                continue;
+            }
+            // Extract device base name: /dev/nvme0n1p2 -> nvme0n1
+            std::string dev_basename = dev;
+            auto slash = dev_basename.rfind('/');
+            if (slash != std::string::npos) {
+                dev_basename = dev_basename.substr(slash + 1);
+            }
+            // Strip partition suffix: nvme0n1p2 -> nvme0n1, sda1 -> sda
+            std::regex part_re("^(.*?)(p?\\d+)$");
+            std::smatch m;
+            std::string base = dev_basename;
+            if (std::regex_match(dev_basename, m, part_re)) {
+                base = m[1].str();
+            }
+            // Keep first mount point per base device
+            mounts.emplace(base, mp);
+        }
+    }
+    return mounts;
+}
+
+// Get free bytes via statvfs on mount point
+uint64_t getFreeBytes(const std::string& mount_point) {
+    if (mount_point.empty()) return 0;
+    struct statvfs vfs;
+    if (statvfs(mount_point.c_str(), &vfs) != 0) return 0;
+    return static_cast<uint64_t>(vfs.f_bavail) * static_cast<uint64_t>(vfs.f_frsize);
 }
 
 } // anonymous namespace
@@ -126,15 +187,18 @@ HardwareStatic LinuxCollector::collectHardwareStatic() {
     // --- Disk enumeration ---
     std::string block_path = sys_path_ + "sys/block/";
     auto block_entries = listDirectory(block_path);
+    auto mount_points = readMountPoints(sys_path_);
 
     for (const auto& dev_name : block_entries) {
-        // Skip loop devices
-        if (dev_name.find("loop") == 0) {
+        // Skip virtual/non-physical devices
+        if (isVirtualDevice(dev_name)) {
             continue;
         }
 
         DiskInfo disk;
         disk.device = dev_name;
+        disk.capacity_bytes = 0;
+        disk.free_bytes = 0;
 
         // Detect SSD vs HDD from rotational flag
         std::string rotational_path = block_path + dev_name + "/queue/rotational";
@@ -187,7 +251,20 @@ HardwareStatic LinuxCollector::collectHardwareStatic() {
             }
         }
 
-        // Type left empty for now
+        // Skip devices with zero capacity (no media)
+        if (disk.capacity_bytes == 0) {
+            continue;
+        }
+
+        // Get free bytes via statvfs on mount point.
+        // Only include disks that have at least one mounted partition —
+        // a raw block device with no filesystem mounted gives no usage info.
+        auto mp_it = mount_points.find(dev_name);
+        if (mp_it == mount_points.end()) {
+            continue;
+        }
+        disk.free_bytes = getFreeBytes(mp_it->second);
+
         hw.disks.push_back(disk);
     }
 
@@ -207,36 +284,72 @@ HardwareStatus LinuxCollector::collectHardwareStatus() {
     for (const auto& entry : hwmon_entries) {
         std::string hwmon_dir = hwmon_path + "/" + entry + "/";
 
-        // Read temperature
-        std::string temp_input_path = hwmon_dir + "temp1_input";
-        std::string temp_content = readFile(temp_input_path);
-        if (!temp_content.empty()) {
-            try {
-                auto end = temp_content.find_last_not_of(" \t\r\n");
-                if (end != std::string::npos) {
-                    temp_content = temp_content.substr(0, end + 1);
-                }
-                int millideg = std::stoi(temp_content);
-                CPUTemp cpu_temp;
-                cpu_temp.current = static_cast<float>(millideg) / 1000.0f;
+        // Read hwmon name to identify the sensor type
+        std::string hwmon_name = readFile(hwmon_dir + "name");
+        if (!hwmon_name.empty()) {
+            auto end = hwmon_name.find_last_not_of(" \t\r\n");
+            if (end != std::string::npos) {
+                hwmon_name = hwmon_name.substr(0, end + 1);
+            }
+        }
 
-                // Try to read max threshold
-                std::string temp_max_path = hwmon_dir + "temp1_max";
-                std::string max_content = readFile(temp_max_path);
-                if (!max_content.empty()) {
-                    end = max_content.find_last_not_of(" \t\r\n");
+        // CPU temperature: prefer coretemp (Intel) or k10temp (AMD)
+        // Skip non-CPU sensors like nvme, acpitz, iwlwifi, BAT, etc.
+        bool is_cpu_sensor = (hwmon_name == "coretemp" || hwmon_name == "k10temp" ||
+                              hwmon_name == "k8temp" || hwmon_name == "zenpower");
+        if (is_cpu_sensor && !status.cpu_temp.has_value()) {
+            std::string temp_input_path = hwmon_dir + "temp1_input";
+            std::string temp_content = readFile(temp_input_path);
+            if (!temp_content.empty()) {
+                try {
+                    auto end = temp_content.find_last_not_of(" \t\r\n");
                     if (end != std::string::npos) {
-                        max_content = max_content.substr(0, end + 1);
+                        temp_content = temp_content.substr(0, end + 1);
                     }
-                    int max_millideg = std::stoi(max_content);
-                    cpu_temp.max_threshold = static_cast<float>(max_millideg) / 1000.0f;
-                } else {
-                    cpu_temp.max_threshold = 0.0f;
-                }
+                    int millideg = std::stoi(temp_content);
+                    CPUTemp cpu_temp;
+                    cpu_temp.current = static_cast<float>(millideg) / 1000.0f;
 
-                status.cpu_temp = cpu_temp;
-            } catch (...) {
-                // Ignore parse errors
+                    // Try to read max threshold from temp1_crit or temp1_max
+                    std::string crit_path = hwmon_dir + "temp1_crit";
+                    std::string max_content = readFile(crit_path);
+                    if (max_content.empty()) {
+                        max_content = readFile(hwmon_dir + "temp1_max");
+                    }
+                    if (!max_content.empty()) {
+                        auto end2 = max_content.find_last_not_of(" \t\r\n");
+                        if (end2 != std::string::npos) {
+                            max_content = max_content.substr(0, end2 + 1);
+                        }
+                        int max_millideg = std::stoi(max_content);
+                        cpu_temp.max_threshold = static_cast<float>(max_millideg) / 1000.0f;
+                    } else {
+                        cpu_temp.max_threshold = 0.0f;
+                    }
+
+                    status.cpu_temp = cpu_temp;
+                } catch (...) {
+                    // Ignore parse errors
+                }
+            }
+        }
+
+        // Fallback: if no CPU sensor found yet, use acpitz as last resort
+        if (!status.cpu_temp.has_value() && hwmon_name == "acpitz") {
+            std::string temp_input_path = hwmon_dir + "temp1_input";
+            std::string temp_content = readFile(temp_input_path);
+            if (!temp_content.empty()) {
+                try {
+                    auto end = temp_content.find_last_not_of(" \t\r\n");
+                    if (end != std::string::npos) {
+                        temp_content = temp_content.substr(0, end + 1);
+                    }
+                    int millideg = std::stoi(temp_content);
+                    CPUTemp cpu_temp;
+                    cpu_temp.current = static_cast<float>(millideg) / 1000.0f;
+                    cpu_temp.max_threshold = 0.0f;
+                    status.cpu_temp = cpu_temp;
+                } catch (...) {}
             }
         }
 
@@ -606,8 +719,8 @@ SystemLive LinuxCollector::collectSystemLive() {
         }
     };
 
-    parseTcpFile(sys_path_ + "proc/net_tcp", "tcp");
-    parseTcpFile(sys_path_ + "proc/net_tcp6", "tcp6");
+    parseTcpFile(sys_path_ + "proc/net/tcp", "tcp");
+    parseTcpFile(sys_path_ + "proc/net/tcp6", "tcp6");
 
     // --- CPU utilization from /proc/stat ---
     auto stat_lines = readLines(sys_path_ + "proc/stat");
