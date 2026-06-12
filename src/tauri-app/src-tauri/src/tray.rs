@@ -7,6 +7,8 @@ use tauri::{
 
 pub struct TrayState<R: Runtime> {
     pub cpu_item: tauri::menu::MenuItem<R>,
+    pub cpu_temp_item: tauri::menu::MenuItem<R>,
+    pub gpu_temp_item: tauri::menu::MenuItem<R>,
     pub mem_item: tauri::menu::MenuItem<R>,
     pub load_item: tauri::menu::MenuItem<R>,
     pub battery_item: tauri::menu::MenuItem<R>,
@@ -17,6 +19,12 @@ pub fn create_tray<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::E
         .enabled(false)
         .build(app)?;
     let cpu_item = MenuItemBuilder::with_id("cpu_info", "CPU: --")
+        .enabled(false)
+        .build(app)?;
+    let cpu_temp_item = MenuItemBuilder::with_id("cpu_temp_info", "CPU Temp: --")
+        .enabled(false)
+        .build(app)?;
+    let gpu_temp_item = MenuItemBuilder::with_id("gpu_temp_info", "GPU Temp: --")
         .enabled(false)
         .build(app)?;
     let mem_item = MenuItemBuilder::with_id("mem_info", "Mem: --")
@@ -30,26 +38,27 @@ pub fn create_tray<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::E
         .build(app)?;
 
     let show = MenuItemBuilder::with_id("show", "Show Window").build(app)?;
-    let refresh = MenuItemBuilder::with_id("refresh", "Refresh").build(app)?;
     let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
 
     let menu = MenuBuilder::new(app)
         .item(&info_title)
         .separator()
         .item(&cpu_item)
+        .item(&cpu_temp_item)
+        .item(&gpu_temp_item)
         .item(&mem_item)
         .item(&load_item)
         .item(&battery_item)
         .separator()
         .item(&show)
         .separator()
-        .item(&refresh)
-        .separator()
         .item(&quit)
         .build()?;
 
     app.manage(TrayState {
         cpu_item,
+        cpu_temp_item,
+        gpu_temp_item,
         mem_item,
         load_item,
         battery_item,
@@ -122,6 +131,24 @@ pub fn update_tray_info<R: Runtime>(app: &tauri::AppHandle<R>, json: &str) {
         let _ = state
             .cpu_item
             .set_text(format!("{}  |  {}C/{}T", cpu_model, cores, threads));
+
+        let cpu_temp_text = if let Some(temp) = status["cpu_temp"]["current"].as_f64() {
+            format!("CPU Temp: {:.1}°C", temp)
+        } else {
+            "CPU Temp: --".to_string()
+        };
+        let _ = state.cpu_temp_item.set_text(cpu_temp_text);
+
+        let gpu_temp_text = if let Some(gpu) = status["gpus"].as_array().and_then(|g| g.first()) {
+            if let Some(temp) = gpu["temperature"].as_f64() {
+                format!("GPU Temp: {:.1}°C", temp)
+            } else {
+                "GPU Temp: --".to_string()
+            }
+        } else {
+            "GPU Temp: --".to_string()
+        };
+        let _ = state.gpu_temp_item.set_text(gpu_temp_text);
 
         let total = hw["memory"]["total_bytes"].as_u64().unwrap_or(0);
         let used = live["memory"]["used_bytes"].as_u64().unwrap_or(0);

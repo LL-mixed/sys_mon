@@ -24,6 +24,19 @@
 #include <IOKit/IOKitLib.h>
 #include <CoreFoundation/CoreFoundation.h>
 
+// === IOHIDEventSystemClient forward declarations (Apple Silicon temperature sensors) ===
+// These are public APIs but not shipped with public headers on macOS.
+extern "C" {
+typedef struct __IOHIDEventSystemClient* IOHIDEventSystemClientRef;
+typedef struct __IOHIDServiceClient* IOHIDServiceClientRef;
+IOHIDEventSystemClientRef IOHIDEventSystemClientCreate(CFAllocatorRef allocator);
+void IOHIDEventSystemClientSetMatching(IOHIDEventSystemClientRef client, CFDictionaryRef match);
+CFArrayRef IOHIDEventSystemClientCopyServices(IOHIDEventSystemClientRef client);
+CFTypeRef IOHIDServiceClientCopyEvent(IOHIDServiceClientRef service, int64_t type, int64_t mask, int64_t options);
+CFTypeRef IOHIDServiceClientCopyProperty(IOHIDServiceClientRef service, CFStringRef key);
+double IOHIDEventGetFloatValue(CFTypeRef event, int64_t field);
+}
+
 namespace sys_mon {
 
 namespace {
@@ -159,9 +172,23 @@ kern_return_t smcReadKey(const char* key, SMCVal_t* val) {
 double smcGetTemperature(const char* key) {
     SMCVal_t val;
     if (smcReadKey(key, &val) != kIOReturnSuccess) return 0.0;
-    if (val.dataSize > 0 && strcmp(val.dataType, "sp78") == 0) {
+    if (val.dataSize == 0) return 0.0;
+
+    // sp78: 8-bit signed integer + 8-bit fraction (Intel Mac legacy)
+    if (strcmp(val.dataType, "sp78") == 0) {
         int intValue = (val.bytes[0] << 8) | (unsigned char)val.bytes[1];
         return intValue / 256.0;
+    }
+    // flt : 4-byte IEEE little-endian float (Apple Silicon GPU/temp sensors)
+    if (strcmp(val.dataType, "flt ") == 0 && val.dataSize >= 4) {
+        float f;
+        memcpy(&f, val.bytes, sizeof(f));
+        if (f > 0.0f && f < 150.0f) return static_cast<double>(f);
+    }
+    // ui16: rare for temperature, included for completeness
+    if (strcmp(val.dataType, "ui16") == 0 && val.dataSize >= 2) {
+        unsigned int u = ((unsigned char)val.bytes[0] << 8) | (unsigned char)val.bytes[1];
+        if (u > 0 && u < 150) return static_cast<double>(u);
     }
     return 0.0;
 }
@@ -224,6 +251,92 @@ bool readAppleSiliconGPUStats(float& out_util_pct, uint64_t& out_vram_used) {
     }
     IOObjectRelease(iter);
     return success;
+}
+
+// Read Apple Silicon die temperatures via IOHIDEventSystemClient.
+// Returns (cpu_temp, gpu_temp) in Celsius.  Uses the PMU tdie sensors
+// exposed by the PMP (Power Management Platform).  On M-series chips
+// these are the only reliable no-root temperature source.
+std::pair<float, float> readAppleSiliconTemperatures() {
+    float cpu_temp = 0.0f;
+    float gpu_temp = 0.0f;
+
+    int32_t page_val = 0xFF00;   // IOHIDPageAppleVendor
+    int32_t usage_val = 0x05;    // IOHIDUsageAppleVendorTemperatureSensor
+    CFNumberRef page  = CFNumberCreate(kCFAllocatorDefault, kCFNumberSInt32Type, &page_val);
+    CFNumberRef usage = CFNumberCreate(kCFAllocatorDefault, kCFNumberSInt32Type, &usage_val);
+    CFStringRef keyPage  = CFSTR("PrimaryUsagePage");
+    CFStringRef keyUsage = CFSTR("PrimaryUsage");
+
+    CFMutableDictionaryRef match = CFDictionaryCreateMutable(
+        kCFAllocatorDefault, 0,
+        &kCFTypeDictionaryKeyCallBacks,
+        &kCFTypeDictionaryValueCallBacks);
+    CFDictionarySetValue(match, keyPage, page);
+    CFDictionarySetValue(match, keyUsage, usage);
+
+    IOHIDEventSystemClientRef client = IOHIDEventSystemClientCreate(kCFAllocatorDefault);
+    if (client) {
+        IOHIDEventSystemClientSetMatching(client, match);
+        CFArrayRef services = IOHIDEventSystemClientCopyServices(client);
+        if (services) {
+            float cpu_sum = 0.0f;
+            int cpu_count = 0;
+            float max_cpu = 0.0f;
+            float tdie10 = 0.0f;
+            bool found_tdie10 = false;
+
+            for (CFIndex i = 0; i < CFArrayGetCount(services); i++) {
+                IOHIDServiceClientRef svc =
+                    (IOHIDServiceClientRef)CFArrayGetValueAtIndex(services, i);
+                CFStringRef name = (CFStringRef)IOHIDServiceClientCopyProperty(svc, CFSTR("Product"));
+                if (!name) continue;
+
+                char buf[256];
+                if (!CFStringGetCString(name, buf, sizeof(buf), kCFStringEncodingUTF8)) {
+                    CFRelease(name);
+                    continue;
+                }
+                CFRelease(name);
+
+                CFTypeRef event = IOHIDServiceClientCopyEvent(svc, 0x0F, 0, 0);
+                if (!event) continue;
+                double value = IOHIDEventGetFloatValue(event, 0x0F << 0x10);
+                CFRelease(event);
+
+                // We only care about PMU tdie sensors for CPU/GPU temp.
+                if (strncmp(buf, "PMU tdie", 8) != 0) continue;
+
+                float t = static_cast<float>(value);
+                if (strcmp(buf, "PMU tdie10") == 0) {
+                    tdie10 = t;
+                    found_tdie10 = true;
+                } else {
+                    cpu_sum += t;
+                    cpu_count++;
+                    if (t > max_cpu) max_cpu = t;
+                }
+            }
+
+            if (cpu_count > 0) {
+                // CPU package temp: average of CPU-cluster tdie sensors (1..9).
+                cpu_temp = cpu_sum / cpu_count;
+            }
+            if (found_tdie10) {
+                // pmptool-temp-sensor-config index 10 is mtr_top_agx (GPU).
+                gpu_temp = tdie10;
+            } else if (cpu_count > 0) {
+                gpu_temp = max_cpu;
+            }
+            CFRelease(services);
+        }
+        CFRelease(client);
+    }
+
+    CFRelease(match);
+    CFRelease(page);
+    CFRelease(usage);
+    return {cpu_temp, gpu_temp};
 }
 
 // === Utility functions ===
@@ -503,6 +616,20 @@ HardwareStatus MacOSCollector::collectHardwareStatus() {
         }
 
         smcClose();
+    }
+
+    // --- Apple Silicon: CPU/GPU Temperature via IOHID ---
+    if (!is_intel_) {
+        auto temps = readAppleSiliconTemperatures();
+        if (temps.first > 0.0f) {
+            CPUTemp ct;
+            ct.current = temps.first;
+            ct.max_threshold = 100.0f;  // Apple Silicon typical Tjmax
+            status.cpu_temp = ct;
+        }
+        if (temps.second > 0.0f) {
+            gpu_temp_val = temps.second;
+        }
     }
 
     // --- Thermal Pressure (always available) ---
