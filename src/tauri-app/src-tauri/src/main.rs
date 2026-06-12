@@ -83,6 +83,7 @@ fn main() {
             // macOS app menu with custom About panel
             #[cfg(target_os = "macos")]
             {
+                use tauri::menu::{AboutMetadataBuilder, Menu, SubmenuBuilder};
                 let handle = app.handle();
                 let menu = Menu::new(handle)?;
                 let app_menu = SubmenuBuilder::new(handle, "System Monitor")
