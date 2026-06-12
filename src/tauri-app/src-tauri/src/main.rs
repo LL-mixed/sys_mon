@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::{Manager, menu::{Menu, SubmenuBuilder, PredefinedMenuItem, AboutMetadataBuilder}};
+use tauri::Manager;
 
 pub static SHOULD_QUIT: AtomicBool = AtomicBool::new(false);
 

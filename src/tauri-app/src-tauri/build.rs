@@ -23,8 +23,13 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=IOKit");
         println!("cargo:rustc-link-lib=framework=CoreFoundation");
         println!("cargo:rustc-link-lib=proc");
-        // C++ static archive needs libc++ for new/delete, exceptions, RTTI
         println!("cargo:rustc-link-lib=c++");
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        println!("cargo:rustc-link-lib=stdc++");
+        println!("cargo:rustc-link-lib=dl");
     }
 
     // Embed build metadata for the About panel

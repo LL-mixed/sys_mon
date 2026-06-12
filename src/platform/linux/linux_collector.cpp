@@ -9,6 +9,7 @@
 #include <dlfcn.h>
 #include <cstdlib>
 #include <sys/statvfs.h>
+#include <pwd.h>
 
 namespace fs = std::filesystem;
 
@@ -125,6 +126,56 @@ uint64_t getFreeBytes(const std::string& mount_point) {
     struct statvfs vfs;
     if (statvfs(mount_point.c_str(), &vfs) != 0) return 0;
     return static_cast<uint64_t>(vfs.f_bavail) * static_cast<uint64_t>(vfs.f_frsize);
+}
+
+// Read process name from /proc/<pid>/comm
+std::string readProcName(const std::string& proc_path, pid_t pid) {
+    std::string comm = readFile(proc_path + "/" + std::to_string(pid) + "/comm");
+    if (!comm.empty()) {
+        auto end = comm.find_last_not_of(" \t\r\n");
+        if (end != std::string::npos) comm = comm.substr(0, end + 1);
+    }
+    return comm;
+}
+
+// Build inode -> (pid, name) map by scanning /proc/<pid>/fd/* symlinks.
+// Each socket fd is a symlink like "socket:[12345]" — the number is the inode.
+std::unordered_map<uint64_t, std::pair<pid_t, std::string>> buildSocketInodeMap(const std::string& sys_path) {
+    std::unordered_map<uint64_t, std::pair<pid_t, std::string>> inode_map;
+    std::string proc_path = sys_path + "proc";
+    auto proc_entries = listDirectory(proc_path);
+    std::regex pid_regex("^[0-9]+$");
+
+    for (const auto& entry : proc_entries) {
+        if (!std::regex_match(entry, pid_regex)) continue;
+        pid_t pid = 0;
+        try { pid = static_cast<pid_t>(std::stoi(entry)); } catch (...) { continue; }
+
+        std::string fd_dir = proc_path + "/" + entry + "/fd";
+        std::error_code ec;
+        if (!fs::is_directory(fd_dir, ec)) continue;
+
+        std::string proc_name;
+        for (const auto& fd_entry : fs::directory_iterator(fd_dir, ec)) {
+            std::error_code rec;
+            auto target = fs::read_symlink(fd_entry.path(), rec);
+            if (rec) continue;
+            std::string s = target.string();
+            // Format: "socket:[<inode>]"
+            if (s.find("socket:[") != 0) continue;
+            auto close = s.find(']');
+            if (close == std::string::npos) continue;
+            std::string inode_str = s.substr(8, close - 8);
+            try {
+                uint64_t inode = std::stoull(inode_str);
+                if (proc_name.empty()) {
+                    proc_name = readProcName(proc_path, pid);
+                }
+                inode_map.emplace(inode, std::make_pair(pid, proc_name));
+            } catch (...) {}
+        }
+    }
+    return inode_map;
 }
 
 } // anonymous namespace
@@ -676,13 +727,20 @@ SystemLive LinuxCollector::collectSystemLive() {
     }
 
     // --- Ports from proc/net/tcp (and tcp6 if exists) ---
+    // Build inode -> pid map once (scanning /proc/<pid>/fd/*)
+    auto socket_inodes = buildSocketInodeMap(sys_path_);
+
     auto parseTcpFile = [&](const std::string& path, const std::string& protocol) {
         auto tcp_lines = readLines(path);
         for (size_t i = 1; i < tcp_lines.size(); ++i) {
             const auto& ln = tcp_lines[i];
             std::istringstream iss(ln);
             std::string sl, local_addr, rem_addr, st;
-            if (!(iss >> sl >> local_addr >> rem_addr >> st)) continue;
+            // Skip: tx_queue:rx_queue, tr:tm->when, retrnsmt, uid, timeout
+            std::string skip1, skip2, skip3, uid_str, skip5;
+            std::string inode_str;
+            if (!(iss >> sl >> local_addr >> rem_addr >> st
+                     >> skip1 >> skip2 >> skip3 >> uid_str >> skip5 >> inode_str)) continue;
 
             // Extract port from local_address: HHHHHHHH:HHHH
             auto port_sep = local_addr.rfind(':');
@@ -713,8 +771,35 @@ SystemLive LinuxCollector::collectSystemLive() {
             pi.port = port;
             pi.protocol = protocol;
             pi.state = state_str;
-            pi.pid = 0; // pid not available from /proc/net/tcp
+            pi.pid = 0;
             pi.process_name = "";
+
+            // Look up pid via socket inode
+            uint64_t inode = 0;
+            try { inode = std::stoull(inode_str); } catch (...) { inode = 0; }
+            if (inode > 0) {
+                auto it = socket_inodes.find(inode);
+                if (it != socket_inodes.end()) {
+                    pi.pid = it->second.first;
+                    pi.process_name = it->second.second;
+                }
+            }
+
+            // Fallback: resolve UID to username when PID lookup failed
+            if (pi.process_name.empty() && !uid_str.empty()) {
+                try {
+                    uid_t uid = static_cast<uid_t>(std::stoul(uid_str));
+                    struct passwd* pw = getpwuid(uid);
+                    if (pw && pw->pw_name) {
+                        pi.process_name = pw->pw_name;
+                    } else {
+                        pi.process_name = "uid=" + uid_str;
+                    }
+                } catch (...) {
+                    pi.process_name = "?";
+                }
+            }
+
             live.ports.push_back(pi);
         }
     };

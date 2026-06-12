@@ -58,7 +58,7 @@ Element renderCPU(const HardwareStatic& hw, const HardwareStatus& status, const 
         auto temp_color = temp > 80 ? Color::Red :
                           temp > 60 ? Color::Yellow : Color::Green;
         lines.push_back(hbox({
-            text(formatFloat(temp, 0) + " C ") | color(temp_color),
+            text(formatFloat(temp, 0) + "°C ") | color(temp_color),
             gauge(temp / (status.cpu_temp->max_threshold > 0
                           ? status.cpu_temp->max_threshold : 100.0f))
                 | color(temp_color) | flex,
@@ -135,7 +135,7 @@ Element renderGPU(const HardwareStatic& hw, const HardwareStatus& status) {
             auto temp_color = g.temperature > 80 ? Color::Red :
                               g.temperature > 60 ? Color::Yellow : Color::Green;
             lines.push_back(hbox({
-                text(formatFloat(g.temperature, 0) + " C") | color(temp_color),
+                text(formatFloat(g.temperature, 0) + "°C") | color(temp_color),
             }));
         }
     }
@@ -312,6 +312,7 @@ Element renderPorts(const SystemLive& live) {
     Elements lines;
     lines.push_back(hbox({
         text(padLeft("Port", W_PORT)) | bold,
+        text("    "),
         text(padLeft("Proto", W_PROTO)) | bold,
         text("    Process") | bold,
     }));
@@ -321,6 +322,7 @@ Element renderPorts(const SystemLive& live) {
         if (count >= 6) break;
         lines.push_back(hbox({
             text(padLeft(std::to_string(p.port), W_PORT)) | bold,
+            text("    "),
             text(padLeft(p.protocol, W_PROTO)) | dim,
             text("    " + truncate(p.process_name, 16)),
         }));
