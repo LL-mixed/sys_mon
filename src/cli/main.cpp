@@ -174,7 +174,7 @@ static void printUsage(const char* prog) {
               << "Options:" << "\n"
               << "  --json          Output in JSON format" << "\n"
               << "  --watch         Interactive TUI mode (continuous refresh)" << "\n"
-              << "  --gui           Launch wxPython GUI with system tray" << "\n"
+              << "  --gui           Launch desktop GUI with system tray" << "\n"
               << "  --interval N    Refresh interval in seconds (default: 1, TUI only)" << "\n"
               << "  --top N         Show top N processes (default: 10)" << "\n"
               << "  --list-ports    List open ports only" << "\n"
@@ -184,7 +184,7 @@ static void printUsage(const char* prog) {
               << "  sys_mon                 Snapshot of all status" << "\n"
               << "  sys_mon --json          Full status as JSON" << "\n"
               << "  sys_mon --watch         Live TUI dashboard" << "\n"
-              << "  sys_mon --gui           wxPython GUI with system tray" << "\n"
+              << "  sys_mon --gui           Desktop GUI with system tray" << "\n"
               << "  sys_mon hardware        Hardware info only" << "\n"
               << "  sys_mon system --json   System status as JSON" << "\n"
               << "  sys_mon --list-ports    Quick port listing" << "\n";

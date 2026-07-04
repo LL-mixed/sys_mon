@@ -1,6 +1,23 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 const REFRESH_MS = 2000;
+const APP_TITLE = "System Monitor";
+
+function formatTime(date) {
+  const parts = [date.getHours(), date.getMinutes(), date.getSeconds()];
+  return parts.map((part) => String(part).padStart(2, "0")).join(":");
+}
+
+async function updateWindowTitle() {
+  const title = `${APP_TITLE} - ${formatTime(new Date())}`;
+  document.title = title;
+  try {
+    await getCurrentWindow().setTitle(title);
+  } catch (_) {
+    // Native window APIs are unavailable in browser-only previews.
+  }
+}
 
 function formatBytes(b) {
   const units = ["B", "KB", "MB", "GB", "TB"];
@@ -155,6 +172,7 @@ function renderPorts(live) {
 }
 
 async function refresh() {
+  await updateWindowTitle();
   try {
     const json = await invoke("collect_all");
     const data = JSON.parse(json);
@@ -200,8 +218,6 @@ function update(data) {
   const portsHtml = renderPorts(live);
   portsEl.innerHTML = portsHtml;
   portsEl.style.display = portsHtml ? "block" : "none";
-
-  document.getElementById("refresh-time").textContent = new Date().toLocaleTimeString();
 }
 
 refresh();

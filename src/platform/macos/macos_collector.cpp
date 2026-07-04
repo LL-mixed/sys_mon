@@ -20,6 +20,7 @@
 #include <net/if.h>
 #include <notify.h>
 #include <netinet/in.h>
+#include <sys/mount.h>
 
 #include <IOKit/IOKitLib.h>
 #include <CoreFoundation/CoreFoundation.h>
@@ -520,6 +521,21 @@ HardwareStatic MacOSCollector::collectHardwareStatic() {
         disk.capacity_bytes = entry.capacity;
         disk.free_bytes = entry.free;
         hw.disks.push_back(disk);
+    }
+
+    if (hw.disks.empty()) {
+        struct statfs root_stats {};
+        if (statfs("/", &root_stats) == 0) {
+            DiskInfo disk;
+            disk.device = root_stats.f_mntfromname;
+            disk.model = "Root Volume";
+            disk.type = root_stats.f_fstypename[0] ? root_stats.f_fstypename : "APFS";
+            disk.capacity_bytes = static_cast<uint64_t>(root_stats.f_blocks) * root_stats.f_bsize;
+            disk.free_bytes = static_cast<uint64_t>(root_stats.f_bavail) * root_stats.f_bsize;
+            if (disk.capacity_bytes > 0) {
+                hw.disks.push_back(disk);
+            }
+        }
     }
 
     // --- GPU ---

@@ -13,6 +13,7 @@ import threading
 import os
 import sys
 import signal
+import time
 
 APP_TITLE = "System Monitor"
 REFRESH_INTERVAL_MS = 2000  # 2 seconds
@@ -58,6 +59,10 @@ def collect_data(sys_mon_path):
     except Exception:
         pass
     return None
+
+
+def format_window_title():
+    return f"{APP_TITLE} - {time.strftime('%H:%M:%S')}"
 
 
 def format_bytes(b):
@@ -148,7 +153,7 @@ class SectionPanel(wx.Panel):
 
 class SysMonFrame(wx.Frame):
     def __init__(self, sys_mon_path):
-        super().__init__(parent=None, title=APP_TITLE, size=(780, 620))
+        super().__init__(parent=None, title=format_window_title(), size=(780, 620))
         self.sys_mon_path = sys_mon_path
         self.data = None
         self.static_data = None  # cached hardware static info
@@ -175,21 +180,6 @@ class SysMonFrame(wx.Frame):
     def _build_ui(self):
         panel = wx.Panel(self)
         panel.SetBackgroundColour(COLOR_BG)
-
-        # Title bar
-        title_text = wx.StaticText(panel, label=f"  {APP_TITLE}")
-        title_text.SetForegroundColour(COLOR_ACCENT)
-        title_text.SetFont(wx.Font(14, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_BOLD))
-        title_text.SetBackgroundColour(wx.Colour(25, 25, 25))
-
-        self.refresh_label = wx.StaticText(panel, label="")
-        self.refresh_label.SetForegroundColour(COLOR_DIM)
-        self.refresh_label.SetFont(wx.Font(8, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL))
-        self.refresh_label.SetBackgroundColour(wx.Colour(25, 25, 25))
-
-        title_bar = wx.BoxSizer(wx.HORIZONTAL)
-        title_bar.Add(title_text, 1, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 4)
-        title_bar.Add(self.refresh_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
 
         # === Left Column: Hardware ===
         self.cpu_section = SectionPanel(panel, "CPU")
@@ -309,7 +299,6 @@ class SysMonFrame(wx.Frame):
         content.Add(right_col, 1, wx.EXPAND)
 
         root = wx.BoxSizer(wx.VERTICAL)
-        root.Add(title_bar, 0, wx.EXPAND)
         root.Add(content, 1, wx.EXPAND | wx.ALL, 6)
 
         panel.SetSizer(root)
@@ -318,7 +307,11 @@ class SysMonFrame(wx.Frame):
         self.tray = SysMonTaskBarIcon(self)
 
     def _on_timer(self, event):
+        self._update_window_title()
         self._refresh_data()
+
+    def _update_window_title(self):
+        self.SetTitle(format_window_title())
 
     def _refresh_data(self):
         def worker():
@@ -440,10 +433,6 @@ class SysMonFrame(wx.Frame):
             self.ports_list.SetItem(idx, 1, p.get("protocol", ""))
             self.ports_list.SetItem(idx, 2, p.get("state", ""))
             self.ports_list.SetItem(idx, 3, p.get("process_name", ""))
-
-        # Refresh time
-        import time
-        self.refresh_label.SetLabel(time.strftime("%H:%M:%S"))
 
         # Update tray menu data
         self.tray.update_data(data)
