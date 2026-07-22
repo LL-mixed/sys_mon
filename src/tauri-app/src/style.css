@@ -169,7 +169,7 @@ body {
 }
 
 .kimi-rings {
-  flex: 0 0 auto;
+  flex: 0 0 50%;
   min-width: 0;
   margin-left: -4px;
   display: flex;
@@ -196,7 +196,7 @@ body {
 }
 
 .codex-right.kimi-extra {
-  flex: 1 1 0;
+  flex: 0 0 calc(50% - 12px);
   min-width: 0;
   padding-left: 12px;
 }

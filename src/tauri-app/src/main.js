@@ -418,7 +418,7 @@ function renderKimi(kimi) {
   }
   html += `</div><div class="codex-right kimi-extra">`;
   html += `<div class="glm-metric-head dim">Extra Usage</div>`;
-  html += `<div class="glm-metric-row"><span>Used this month</span><strong>${formatKimiMoney(kimi.extra_used_cents, kimi.currency)}</strong></div>`;
+  html += `<div class="glm-metric-row"><span>Used in month</span><strong>${formatKimiMoney(kimi.extra_used_cents, kimi.currency)}</strong></div>`;
   html += `<div class="glm-metric-row"><span>Monthly limit</span><strong>${formatKimiMoney(kimi.monthly_limit_cents, kimi.currency)}</strong></div>`;
   html += `<div class="glm-metric-row"><span>Balance</span><strong>${formatKimiMoney(kimi.balance_cents, kimi.currency)}</strong></div>`;
   html += `</div></div>`;
