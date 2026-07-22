@@ -19,6 +19,7 @@ public:
     HardwareStatic staticInfo() const;
     HardwareStatus hwStatus() const;
     SystemLive     systemLive() const;
+    CodexUsage     codexUsage() const;
 
     std::string lastError() const;
 

@@ -2,9 +2,18 @@
 #include "sys_mon/monitor.hpp"
 #include "platform/platform_collector.hpp"
 #include "sys_mon/json_serialize.hpp"
+#include "composite_snapshot_source.hpp"
+#include "codex_options.hpp"
+#include "dashboard_common.hpp"
+#include "refresh_scheduler.hpp"
+#include "snapshot_source.hpp"
+#include "snapshot_store.hpp"
+#include "usage_snapshot.hpp"
 #include <nlohmann/json.hpp>
+#include <chrono>
 #include <cstring>
 #include <cstdlib>
+#include <memory>
 
 struct sys_mon_ctx {
     sys_mon::Monitor monitor;
@@ -14,20 +23,100 @@ static thread_local std::string tl_last_error;
 
 namespace sys_mon {
 
+namespace {
+
+// Maps the codex_usage FetchState enum onto the sys_mon render-facing enum.
+CodexFetchState toSysMonState(codex_usage::FetchState state) {
+    switch (state) {
+        case codex_usage::FetchState::kIdle:      return CodexFetchState::Idle;
+        case codex_usage::FetchState::kRefreshing:return CodexFetchState::Refreshing;
+        case codex_usage::FetchState::kSuccess:   return CodexFetchState::Success;
+        case codex_usage::FetchState::kFailed:    return CodexFetchState::Failed;
+    }
+    return CodexFetchState::Idle;
+}
+
+// Flattens the codex_usage StoreSnapshot into the sys_mon CodexUsage struct.
+// Pulls the earliest-expiring *available* banked reset so the compact panel can
+// surface a single "expires soon" countdown.
+CodexUsage toCodexUsage(const codex_usage::StoreSnapshot& store_state) {
+    CodexUsage out;
+    out.fetch_state = toSysMonState(store_state.state);
+    out.last_error = store_state.last_error.value_or("");
+
+    if (!store_state.last_snapshot.has_value()) {
+        return out;
+    }
+    const auto& snap = *store_state.last_snapshot;
+    out.available = true;
+    out.remaining_percent = snap.remaining_percent;
+    out.window_minutes = snap.window_minutes;
+    if (snap.reset_date.has_value()) {
+        out.reset_date = *snap.reset_date;
+    }
+    out.plan_type = snap.plan_type;
+
+    if (snap.reset_credits.has_value()) {
+        out.banked_count = snap.reset_credits->available_count;
+        // Per-credit details (available only) + earliest expiry for the summary.
+        std::optional<std::time_t> earliest;
+        for (const auto& credit : snap.reset_credits->credits) {
+            if (!credit.is_available) continue;
+            CodexBankedReset br;
+            br.reset_type = credit.reset_type.value_or("");
+            br.title = credit.title.value_or("");
+            if (credit.expires_at.has_value()) {
+                if (auto parsed = codex_usage::dashboard_common::parse_iso8601(*credit.expires_at)) {
+                    std::time_t t = std::chrono::system_clock::to_time_t(*parsed);
+                    br.expires_at = t;
+                    if (!earliest.has_value() || t < *earliest) earliest = t;
+                }
+            }
+            out.banked_resets.push_back(std::move(br));
+        }
+        out.banked_next_expiry = earliest;
+    }
+    return out;
+}
+
+} // namespace
+
 struct Monitor::Impl {
     std::unique_ptr<PlatformCollector> collector;
     HardwareStatic hw_static;
     HardwareStatus hw_status;
     SystemLive system_live;
+    CodexUsage codex;
     bool static_cached = false;
     std::string last_error;
+
+    // Codex usage background pipeline. Proxy, codex path and timeout are
+    // resolved the same way the upstream codex-usage CLI does: from
+    // $XDG_CONFIG_HOME/codex-usage/config.json (or ~/.config/...) merged with
+    // the process environment (HTTP_PROXY/HTTPS_PROXY/ALL_PROXY). Without this,
+    // the codex subprocess can't reach OpenAI from behind a proxy.
+    codex_usage::CompositeSnapshotSource codex_source{
+        codex_usage::resolve_default_options()};
+    codex_usage::SnapshotStore codex_store;
+    std::unique_ptr<codex_usage::RefreshScheduler> codex_scheduler;
 };
 
 Monitor::Monitor() : impl_(std::make_unique<Impl>()) {
     impl_->collector = createPlatformCollector();
+    // Start the codex-usage background fetcher. 5-minute cadence keeps fork
+    // overhead negligible while the panel stays current. The scheduler performs
+    // an immediate first fetch on start().
+    impl_->codex_scheduler = std::make_unique<codex_usage::RefreshScheduler>(
+        impl_->codex_source, impl_->codex_store,
+        std::chrono::minutes(5));
+    impl_->codex_scheduler->start();
 }
 
-Monitor::~Monitor() = default;
+Monitor::~Monitor() {
+    if (impl_ && impl_->codex_scheduler) {
+        impl_->codex_scheduler->stop();
+    }
+}
 
 bool Monitor::collectStatic() {
     try {
@@ -68,6 +157,8 @@ bool Monitor::collectAll() {
     if (!collectStatic()) ok = false;
     if (!collectHardwareStatus()) ok = false;
     if (!collectSystemLive()) ok = false;
+    // Refresh the codex snapshot from the background store (non-blocking copy).
+    impl_->codex = toCodexUsage(impl_->codex_store.snapshot());
     return ok;
 }
 
@@ -76,12 +167,14 @@ std::string Monitor::toJson() const {
     combined["hardware_static"] = sys_mon::toJson(impl_->hw_static);
     combined["hardware_status"] = sys_mon::toJson(impl_->hw_status);
     combined["system_live"] = sys_mon::toJson(impl_->system_live);
+    combined["codex"] = sys_mon::toJson(impl_->codex);
     return combined.dump(2);
 }
 
 HardwareStatic Monitor::staticInfo() const { return impl_->hw_static; }
 HardwareStatus Monitor::hwStatus() const { return impl_->hw_status; }
 SystemLive     Monitor::systemLive() const { return impl_->system_live; }
+CodexUsage     Monitor::codexUsage() const { return impl_->codex; }
 std::string    Monitor::lastError() const { return impl_->last_error; }
 
 } // namespace sys_mon

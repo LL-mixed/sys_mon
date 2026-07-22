@@ -3,6 +3,7 @@
 #include <vector>
 #include <optional>
 #include <cstdint>
+#include <ctime>
 #include <sys/types.h>
 
 // === Hardware Static (collected once, cached) ===
@@ -124,4 +125,29 @@ struct SystemLive {
     std::vector<ProcessInfo>  top_processes;
     std::vector<NetInterface> net_interfaces;
     std::vector<PortInfo>     ports;
+};
+
+// === Codex usage (OpenAI Codex rate-limit snapshot, refreshed on a slow cadence) ===
+
+// State of the background codex-usage fetch, mirrored from codex_usage::FetchState.
+enum class CodexFetchState { Idle, Refreshing, Success, Failed };
+
+// One banked reset credit (mirrors codex_usage::ResetCredit, render-facing).
+struct CodexBankedReset {
+    std::string                reset_type;                // e.g. "weekly"
+    std::string                title;                     // human label, may be empty
+    std::optional<std::time_t> expires_at;                // when this credit expires
+};
+
+struct CodexUsage {
+    bool                       available = false;          // false until first successful fetch
+    int                        remaining_percent = 0;
+    std::optional<int>         window_minutes;            // rolling window (e.g. 10080 = 7d)
+    std::optional<std::time_t> reset_date;                // when the window resets
+    std::optional<std::string> plan_type;                 // e.g. "proflite"
+    int                        banked_count = 0;          // available banked resets
+    std::optional<std::time_t> banked_next_expiry;        // earliest expiring banked reset
+    std::vector<CodexBankedReset> banked_resets;          // per-credit details (available only)
+    CodexFetchState            fetch_state = CodexFetchState::Idle;
+    std::string                last_error;                // empty when healthy
 };

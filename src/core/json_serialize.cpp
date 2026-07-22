@@ -1,5 +1,10 @@
 #include <sys_mon/json_serialize.hpp>
 
+#include <chrono>
+#include <ctime>
+#include <iomanip>
+#include <sstream>
+
 namespace sys_mon {
 
 nlohmann::json toJson(const CPUInfo& cpu) {
@@ -178,6 +183,51 @@ nlohmann::json toJson(const SystemLive& live) {
     for (const auto& p : live.ports) {
         j["ports"].push_back(toJson(p));
     }
+    return j;
+}
+
+// Renders a time_t as an ISO-8601 UTC string ("2026-07-29T08:00:00Z"), matching
+// the format the codex-usage backend uses. Returns null when absent.
+static nlohmann::json timeToIso8601(const std::optional<std::time_t>& t) {
+    if (!t.has_value()) return nullptr;
+    std::tm tm_value{};
+    ::gmtime_r(&*t, &tm_value);
+    char buf[24];
+    std::strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", &tm_value);
+    return std::string(buf);
+}
+
+static const char* codexStateLabel(CodexFetchState s) {
+    switch (s) {
+        case CodexFetchState::Idle:      return "idle";
+        case CodexFetchState::Refreshing:return "refreshing";
+        case CodexFetchState::Success:   return "success";
+        case CodexFetchState::Failed:    return "failed";
+    }
+    return "idle";
+}
+
+nlohmann::json toJson(const CodexUsage& codex) {
+    nlohmann::json j;
+    j["available"] = codex.available;
+    j["remaining_percent"] = codex.remaining_percent;
+    j["window_minutes"] = codex.window_minutes.has_value()
+                             ? nlohmann::json(*codex.window_minutes) : nullptr;
+    j["reset_date"] = timeToIso8601(codex.reset_date);
+    j["plan_type"] = codex.plan_type.has_value()
+                        ? nlohmann::json(*codex.plan_type) : nullptr;
+    j["banked_count"] = codex.banked_count;
+    j["banked_next_expiry"] = timeToIso8601(codex.banked_next_expiry);
+    j["banked_resets"] = nlohmann::json::array();
+    for (const auto& r : codex.banked_resets) {
+        nlohmann::json rj;
+        rj["reset_type"] = r.reset_type;
+        rj["title"] = r.title;
+        rj["expires_at"] = timeToIso8601(r.expires_at);
+        j["banked_resets"].push_back(rj);
+    }
+    j["fetch_state"] = codexStateLabel(codex.fetch_state);
+    j["last_error"] = codex.last_error;
     return j;
 }
 

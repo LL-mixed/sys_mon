@@ -11,6 +11,7 @@ add_subdirectory(third_party/ftxui)
 
 # Project libraries and executables
 add_subdirectory(src/core)
+add_subdirectory(src/codex)
 add_subdirectory(src/platform)
 add_subdirectory(src/api)
 add_subdirectory(src/cli)

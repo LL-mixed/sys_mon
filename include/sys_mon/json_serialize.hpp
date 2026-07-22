@@ -7,5 +7,6 @@ namespace sys_mon {
 nlohmann::json toJson(const HardwareStatic& hw);
 nlohmann::json toJson(const HardwareStatus& status);
 nlohmann::json toJson(const SystemLive& live);
+nlohmann::json toJson(const CodexUsage& codex);
 
 } // namespace sys_mon
