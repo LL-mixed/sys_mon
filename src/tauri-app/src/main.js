@@ -7,6 +7,13 @@ import {
   moveCardInColumns,
 } from "./layout-drag.js";
 import { registerLayoutMenuListener } from "./layout-menu.js";
+import { remainingUsagePresentation } from "./usage-ring.js";
+import {
+  clampCardHeight,
+  isCardResizeHandle,
+  resizedCardHeight,
+  updateCardHeight,
+} from "./layout-resize.js";
 
 const REFRESH_MS = 2000;
 const APP_TITLE = "System Monitor";
@@ -18,6 +25,12 @@ let dragPlaceholder = null;
 let dragPointerId = null;
 let dragTargetColumn = null;
 let dragTargetIndex = null;
+let resizedCard = null;
+let resizePointerId = null;
+let resizeStartY = 0;
+let resizeStartHeight = 0;
+let resizeOriginalMinHeight = "";
+let resizePreviewHeight = null;
 let latestData = null;
 let layoutSaveQueue = Promise.resolve();
 let layoutRevision = 0;
@@ -36,6 +49,10 @@ function fallbackDashboardLayout() {
         ["codex", "glm", "kimi"],
         ["load", "processes", "network", "ports"],
       ],
+    },
+    heights: {
+      "2": {},
+      "3": {},
     },
   };
 }
@@ -242,7 +259,14 @@ function codexSeverityColor(remainingPct) {
 // Circular progress ring (SVG). Replicates codex-usage-gui's drawRingProgress:
 // track ring + arc starting at 12 o'clock sweeping clockwise, with the
 // percentage drawn large in the centre and a dim "remaining" label below.
-function ringHTML(pct, color, label = "remaining", size = 138, className = "") {
+function ringHTML(
+  pct,
+  color,
+  label = "remaining",
+  size = 138,
+  className = "",
+  period = "",
+) {
   const cx = size / 2, cy = size / 2;
   const radius = size * (57 / 138);
   const thickness = size * (13.5 / 138);
@@ -260,6 +284,7 @@ function ringHTML(pct, color, label = "remaining", size = 138, className = "") {
                 stroke-dasharray="${dash} ${circ - dash}"/>
       </svg>
       <div class="codex-ring-center">
+        ${period ? `<span class="codex-ring-period">${escapeHTML(period)}</span>` : ""}
         <span class="codex-ring-pct" style="color:${color}">${pct}%</span>
         <span class="codex-ring-label">${escapeHTML(label)}</span>
       </div>
@@ -293,7 +318,7 @@ function renderCodex(codex) {
   const sevColor = codexSeverityColor(pct);
 
   // Ring (left half) + Banked resets (right half).
-  let metaLines = [`<span class="dim">used ${100 - pct}%</span>`];
+  const metaLines = [];
   if (codex.reset_date) {
     const r = formatCodexDate(codex.reset_date);
     if (r) metaLines.push(`<span class="dim">reset</span> <span class="bold">${r.countdown}</span>`);
@@ -307,9 +332,11 @@ function renderCodex(codex) {
   // Left: ring + meta.
   html += `<div class="codex-left">`;
   html += `<div class="codex-ring-wrap">`;
-  html += ringHTML(pct, sevColor);
+  html += ringHTML(pct, sevColor, "remaining", 138, "", "7d");
   html += `</div>`;
-  html += `<div class="codex-meta-row">${metaLines.join('<span class="codex-meta-sep">·</span>')}</div>`;
+  if (metaLines.length) {
+    html += `<div class="codex-meta-row">${metaLines.join("")}</div>`;
+  }
   html += `</div>`;
 
   // Right: banked resets.
@@ -352,12 +379,6 @@ function formatCompactNumber(value) {
   }).format(Number(value));
 }
 
-function glmUsageColor(usedPct) {
-  if (usedPct >= 75) return "#e65757";
-  if (usedPct >= 50) return "#e6c747";
-  return "#66cc66";
-}
-
 function renderGlm(glm) {
   if (!glm) return "";
 
@@ -374,29 +395,27 @@ function renderGlm(glm) {
     return html;
   }
 
-  const identity = [glm.platform, glm.plan_level]
-    .filter(Boolean)
-    .map(escapeHTML)
-    .join(" · ");
-  if (identity) html += `<div class="glm-identity dim">${identity}</div>`;
-
-  const rawPct = Number(glm.five_hour_used_percent);
-  const pct = Math.max(0, Math.min(100, Number.isFinite(rawPct) ? rawPct : 0));
-  const usageColor = glmUsageColor(pct);
+  const usage = remainingUsagePresentation(glm.five_hour_used_percent);
+  const ringColor = codexSeverityColor(usage.remainingPercent);
   const metaLines = [];
   if (glm.reset_date) {
     const reset = formatCodexDate(glm.reset_date);
     if (reset) metaLines.push(`<span class="dim">reset</span> <span class="bold">${reset.countdown}</span>`);
   }
-  if (glm.weekly_used_percent !== null && glm.weekly_used_percent !== undefined) {
-    const weekly = Math.max(0, Math.min(100, Number(glm.weekly_used_percent) || 0));
-    metaLines.push(`<span class="dim">weekly</span> <span class="bold">${weekly.toFixed(1)}%</span>`);
-  }
 
   html += `<div class="codex-body">`;
   html += `<div class="codex-left">`;
-  html += `<div class="codex-ring-wrap">${ringHTML(Number(pct.toFixed(1)), usageColor, "5h used")}</div>`;
-  html += `<div class="codex-meta-row">${metaLines.join('<span class="codex-meta-sep">·</span>')}</div>`;
+  html += `<div class="codex-ring-wrap">${ringHTML(
+    usage.remainingPercent,
+    ringColor,
+    "remaining",
+    138,
+    "",
+    "5h",
+  )}</div>`;
+  if (metaLines.length) {
+    html += `<div class="codex-meta-row">${metaLines.join("")}</div>`;
+  }
   html += `</div>`;
 
   html += `<div class="codex-right">`;
@@ -416,17 +435,18 @@ function formatKimiMoney(cents, currency) {
 }
 
 function kimiRing(label, usedPercent, resetDate, size, className) {
-  const rawPct = Number(usedPercent);
-  const pct = Math.max(0, Math.min(100, Number.isFinite(rawPct) ? rawPct : 0));
-  const color = glmUsageColor(pct);
+  const usage = remainingUsagePresentation(usedPercent);
+  const color = codexSeverityColor(usage.remainingPercent);
   let reset = "—";
   if (resetDate) {
     const formatted = formatCodexDate(resetDate);
     if (formatted) reset = formatted.countdown;
   }
   return `<div class="kimi-ring-item">
-    ${ringHTML(Number(pct.toFixed(1)), color, `${label} used`, size, className)}
-    <div class="kimi-reset dim">reset <strong>${escapeHTML(reset)}</strong></div>
+    ${ringHTML(usage.remainingPercent, color, "remaining", size, className, label)}
+    <div class="codex-meta-row kimi-meta-row">
+      <span class="dim">reset</span> <span class="bold">${escapeHTML(reset)}</span>
+    </div>
   </div>`;
 }
 
@@ -446,9 +466,9 @@ function renderKimi(kimi) {
   }
 
   html += `<div class="kimi-body"><div class="kimi-rings">`;
-  html += kimiRing("weekly", kimi.weekly_used_percent, kimi.weekly_reset_date, 116, "kimi-ring-weekly");
+  html += kimiRing("7d", kimi.weekly_used_percent, kimi.weekly_reset_date, 138, "kimi-ring-weekly");
   if (kimi.five_hour_used_percent !== null && kimi.five_hour_used_percent !== undefined) {
-    html += kimiRing("5h", kimi.five_hour_used_percent, kimi.five_hour_reset_date, 80, "kimi-ring-five-hour");
+    html += kimiRing("5h", kimi.five_hour_used_percent, kimi.five_hour_reset_date, 100, "kimi-ring-five-hour");
   }
   html += `</div><div class="codex-right kimi-extra">`;
   html += `<div class="glm-metric-head dim">Extra Usage</div>`;
@@ -461,18 +481,6 @@ function renderKimi(kimi) {
 
 function layoutColumns() {
   return [...document.querySelectorAll(".dashboard > .column")];
-}
-
-function setupColumnScroll(column) {
-  if (column.dataset.scrollReady === "true") return;
-  column.dataset.scrollReady = "true";
-  let timer = null;
-  column.classList.add("scroll-idle");
-  column.addEventListener("scroll", () => {
-    column.classList.remove("scroll-idle");
-    clearTimeout(timer);
-    timer = setTimeout(() => column.classList.add("scroll-idle"), 3000);
-  }, { passive: true });
 }
 
 function setLayoutStatus(message, state = "") {
@@ -496,14 +504,19 @@ function applyDashboardLayout() {
     dashboard.appendChild(column);
     columns.push(column);
   }
-  columns.forEach(setupColumnScroll);
-
   const cards = new Map(
     [...document.querySelectorAll(".section[data-card-id]")]
       .map(card => [card.dataset.cardId, card])
   );
   const arrangement = dashboardLayout?.layouts?.[String(count)] ||
     fallback.layouts[String(count)];
+  const heights = dashboardLayout?.heights?.[String(count)] || {};
+  cards.forEach((card, cardId) => {
+    const height = Number(heights[cardId]);
+    card.style.minHeight = Number.isFinite(height) && height > 0
+      ? `${clampCardHeight(height)}px`
+      : "";
+  });
   arrangement.forEach((cardIds, columnIndex) => {
     cardIds.forEach(cardId => {
       const card = cards.get(cardId);
@@ -553,12 +566,44 @@ function persistDashboardLayout() {
 }
 
 function setLayoutEditing(enabled) {
+  if (!enabled) {
+    finishPointerResize(false);
+    finishPointerDrag(false);
+  }
   layoutEditing = enabled;
   document.body.classList.toggle("layout-editing", enabled);
   setCardsDraggable();
   if (latestData) update(latestData);
   if (!enabled && document.getElementById("layout-status").dataset.state !== "error") {
     setLayoutStatus("");
+  }
+}
+
+function finishPointerResize(commit) {
+  if (!resizedCard) return;
+  const card = resizedCard;
+  const pointerId = resizePointerId;
+  const height = resizePreviewHeight;
+
+  card.classList.remove("resizing");
+  resizedCard = null;
+  resizePointerId = null;
+  resizePreviewHeight = null;
+  if (pointerId !== null && card.hasPointerCapture?.(pointerId)) {
+    card.releasePointerCapture(pointerId);
+  }
+
+  if (commit && height !== null) {
+    dashboardLayout.heights = updateCardHeight(
+      dashboardLayout.heights,
+      dashboardLayout.column_count,
+      card.dataset.cardId,
+      height,
+    );
+    applyDashboardLayout();
+    persistDashboardLayout();
+  } else {
+    card.style.minHeight = resizeOriginalMinHeight;
   }
 }
 
@@ -657,10 +702,22 @@ function installLayoutInteractions() {
   registerLayoutMenuListener(window, onMenuCommand);
 
   dashboard.addEventListener("pointerdown", event => {
-    if (!layoutEditing || event.button !== 0 || draggedCard) return;
+    if (!layoutEditing || event.button !== 0 || draggedCard || resizedCard) return;
     const card = event.target.closest(".section[data-card-id]");
     if (!card) return;
     event.preventDefault();
+    const bounds = card.getBoundingClientRect();
+    if (isCardResizeHandle(bounds, event.clientY)) {
+      resizedCard = card;
+      resizePointerId = event.pointerId;
+      resizeStartY = event.clientY;
+      resizeStartHeight = bounds.height;
+      resizeOriginalMinHeight = card.style.minHeight;
+      resizePreviewHeight = null;
+      card.classList.add("resizing");
+      card.setPointerCapture?.(event.pointerId);
+      return;
+    }
     draggedCard = card;
     dragPointerId = event.pointerId;
     dragPlaceholder = document.createElement("div");
@@ -672,6 +729,16 @@ function installLayoutInteractions() {
     card.setPointerCapture?.(event.pointerId);
   });
   window.addEventListener("pointermove", event => {
+    if (layoutEditing && resizedCard && event.pointerId === resizePointerId) {
+      event.preventDefault();
+      resizePreviewHeight = resizedCardHeight(
+        resizeStartHeight,
+        resizeStartY,
+        event.clientY,
+      );
+      resizedCard.style.minHeight = `${resizePreviewHeight}px`;
+      return;
+    }
     if (!layoutEditing || !draggedCard || event.pointerId !== dragPointerId) return;
     event.preventDefault();
     const column = findDropColumn(document, event.clientX, event.clientY);
@@ -689,15 +756,27 @@ function installLayoutInteractions() {
     column.insertBefore(dragPlaceholder, position.before);
   });
   window.addEventListener("pointerup", event => {
+    if (resizedCard && event.pointerId === resizePointerId) {
+      event.preventDefault();
+      finishPointerResize(true);
+      return;
+    }
     if (!draggedCard || event.pointerId !== dragPointerId) return;
     event.preventDefault();
     finishPointerDrag(true);
   });
   window.addEventListener("pointercancel", event => {
+    if (resizedCard && event.pointerId === resizePointerId) {
+      finishPointerResize(false);
+      return;
+    }
     if (!draggedCard || event.pointerId !== dragPointerId) return;
     finishPointerDrag(false);
   });
-  window.addEventListener("blur", () => finishPointerDrag(false));
+  window.addEventListener("blur", () => {
+    finishPointerResize(false);
+    finishPointerDrag(false);
+  });
 }
 
 async function loadDashboardLayout() {

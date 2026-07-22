@@ -10,11 +10,16 @@
 namespace sys_mon {
 
 using DashboardColumns = std::vector<std::vector<std::string>>;
+using DashboardHeights = std::map<std::string, int>;
+
+inline constexpr int kDashboardCardMinHeight = 52;
+inline constexpr int kDashboardCardMaxHeight = 1600;
 
 struct DashboardLayoutConfig {
     int version = 1;
     int column_count = 2;
     std::map<int, DashboardColumns> layouts;
+    std::map<int, DashboardHeights> heights;
 };
 
 const std::vector<std::string>& dashboardCardIds();
@@ -40,5 +45,10 @@ void moveDashboardCard(DashboardLayoutConfig& config,
                        const std::string& card_id,
                        std::size_t target_column,
                        std::size_t target_index);
+void setDashboardCardHeight(DashboardLayoutConfig& config,
+                            const std::string& card_id,
+                            int height);
+void clearDashboardCardHeight(DashboardLayoutConfig& config,
+                              const std::string& card_id);
 
 }  // namespace sys_mon

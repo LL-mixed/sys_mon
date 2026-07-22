@@ -314,6 +314,19 @@ static void printDashboardLayout(const DashboardLayoutConfig& config) {
         }
         std::cout << "\n";
     }
+    const auto& heights = config.heights.at(config.column_count);
+    std::cout << "Heights: ";
+    if (heights.empty()) {
+        std::cout << "auto";
+    } else {
+        bool first = true;
+        for (const auto& [card_id, height] : heights) {
+            if (!first) std::cout << ", ";
+            std::cout << card_id << "=" << height << "px";
+            first = false;
+        }
+    }
+    std::cout << "\n";
 }
 
 static int handleDashboardLayout(const Args& args) {
@@ -338,6 +351,19 @@ static int handleDashboardLayout(const Args& args) {
                 result = "Moved " + args.layout_card + " to column " +
                          std::to_string(args.layout_column) + ", position " +
                          std::to_string(args.layout_index) + ".";
+                break;
+            case LayoutAction::Height:
+                if (args.layout_height == 0) {
+                    clearDashboardCardHeight(config, args.layout_card);
+                    result = "Restored " + args.layout_card +
+                             " to automatic height.";
+                } else {
+                    setDashboardCardHeight(
+                        config, args.layout_card, args.layout_height);
+                    result = "Set " + args.layout_card + " height to " +
+                             std::to_string(args.layout_height) + "px.";
+                }
+                saveDashboardLayout(config);
                 break;
             case LayoutAction::Reset:
                 config = defaultDashboardLayout();
@@ -392,6 +418,8 @@ static void printUsage(const char* prog) {
               << "  sys_mon layout show     Show the active card layout" << "\n"
               << "  sys_mon layout columns 3" << "\n"
               << "  sys_mon layout move kimi --column 2 --index 1" << "\n"
+              << "  sys_mon layout height kimi 320" << "\n"
+              << "  sys_mon layout height kimi auto" << "\n"
               << "  sys_mon layout reset    Restore the default layout" << "\n"
               << "  sys_mon --list-ports    Quick port listing" << "\n";
 }

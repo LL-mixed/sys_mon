@@ -180,6 +180,38 @@ TEST_CASE("layout move parses one-based destination", "[cli_args][layout]") {
     REQUIRE(args.mode == Mode::Json);
 }
 
+TEST_CASE("layout height accepts pixels and automatic sizing",
+          "[cli_args][layout]") {
+    char prog[] = "sys_mon";
+    char layout[] = "layout";
+    char height[] = "height";
+    char card[] = "kimi";
+    char pixels[] = "320";
+    char* pixel_argv[] = {prog, layout, height, card, pixels, nullptr};
+    const auto sized = parseArgs(5, pixel_argv);
+    REQUIRE(sized.layout_action == LayoutAction::Height);
+    REQUIRE(sized.layout_card == "kimi");
+    REQUIRE(sized.layout_height == 320);
+
+    char automatic[] = "auto";
+    char json[] = "--json";
+    char* auto_argv[] = {prog, layout, height, card, automatic, json, nullptr};
+    const auto cleared = parseArgs(6, auto_argv);
+    REQUIRE(cleared.layout_action == LayoutAction::Height);
+    REQUIRE(cleared.layout_height == 0);
+    REQUIRE(cleared.mode == Mode::Json);
+}
+
+TEST_CASE("layout height rejects unsafe values", "[cli_args][layout]") {
+    char prog[] = "sys_mon";
+    char layout[] = "layout";
+    char height[] = "height";
+    char card[] = "kimi";
+    char pixels[] = "20";
+    char* argv[] = {prog, layout, height, card, pixels, nullptr};
+    REQUIRE_THROWS_AS(parseArgs(5, argv), ParseError);
+}
+
 TEST_CASE("layout rejects invalid column count", "[cli_args][layout]") {
     char prog[] = "sys_mon";
     char layout[] = "layout";

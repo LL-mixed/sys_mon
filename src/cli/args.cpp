@@ -1,5 +1,7 @@
 #include "cli/args.hpp"
 
+#include "sys_mon/dashboard_layout.hpp"
+
 namespace sys_mon::cli {
 
 namespace {
@@ -60,6 +62,22 @@ Args parseLayoutArgs(int argc, char* argv[]) {
         }
         if (args.layout_index < 1) {
             throw ParseError("layout move requires --index N");
+        }
+    } else if (std::string(argv[i]) == "height") {
+        args.layout_action = LayoutAction::Height;
+        if (++i >= argc) throw ParseError("layout height requires a card ID");
+        args.layout_card = argv[i++];
+        if (i >= argc) throw ParseError("layout height requires PX or auto");
+        const std::string value(argv[i++]);
+        if (value != "auto") {
+            args.layout_height = parseInteger(value, "layout height");
+            if (args.layout_height < kDashboardCardMinHeight ||
+                args.layout_height > kDashboardCardMaxHeight) {
+                throw ParseError("layout height must be auto or between " +
+                                 std::to_string(kDashboardCardMinHeight) +
+                                 " and " +
+                                 std::to_string(kDashboardCardMaxHeight));
+            }
         }
     } else if (std::string(argv[i]) == "reset") {
         args.layout_action = LayoutAction::Reset;

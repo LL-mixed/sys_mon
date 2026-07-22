@@ -32,8 +32,29 @@ TEST_CASE("Dashboard defaults provide complete two and three column layouts",
     REQUIRE(config.column_count == 2);
     requireComplete(config.layouts.at(2), 2);
     requireComplete(config.layouts.at(3), 3);
+    REQUIRE(config.heights.at(2).empty());
+    REQUIRE(config.heights.at(3).empty());
     REQUIRE(config.layouts.at(3).at(1) ==
             std::vector<std::string>{"codex", "glm", "kimi"});
+}
+
+TEST_CASE("Dashboard card heights normalize known cards and safe bounds",
+          "[layout]") {
+    const auto config = sys_mon::parseDashboardLayoutJson(R"({
+        "column_count": 3,
+        "heights": {
+            "2": {"kimi": 20, "unknown": 400},
+            "3": {"kimi": 320, "codex": 5000, "glm": "tall"}
+        }
+    })");
+
+    REQUIRE(config.heights.at(2).at("kimi") ==
+            sys_mon::kDashboardCardMinHeight);
+    REQUIRE(config.heights.at(2).count("unknown") == 0);
+    REQUIRE(config.heights.at(3).at("kimi") == 320);
+    REQUIRE(config.heights.at(3).at("codex") ==
+            sys_mon::kDashboardCardMaxHeight);
+    REQUIRE(config.heights.at(3).count("glm") == 0);
 }
 
 TEST_CASE("Dashboard layout parsing removes invalid and duplicate cards",
@@ -69,6 +90,26 @@ TEST_CASE("Dashboard column switching preserves independent arrangements",
                       std::invalid_argument);
 }
 
+TEST_CASE("Dashboard card heights remain independent by column mode",
+          "[layout]") {
+    auto config = sys_mon::defaultDashboardLayout();
+    sys_mon::setDashboardCardHeight(config, "kimi", 280);
+    REQUIRE(config.heights.at(2).at("kimi") == 280);
+
+    sys_mon::setDashboardColumnCount(config, 3);
+    sys_mon::setDashboardCardHeight(config, "kimi", 360);
+    REQUIRE(config.heights.at(3).at("kimi") == 360);
+
+    sys_mon::clearDashboardCardHeight(config, "kimi");
+    REQUIRE(config.heights.at(3).count("kimi") == 0);
+    REQUIRE(config.heights.at(2).at("kimi") == 280);
+    REQUIRE_THROWS_AS(
+        sys_mon::setDashboardCardHeight(config, "unknown", 300),
+        std::invalid_argument);
+    REQUIRE_THROWS_AS(sys_mon::setDashboardCardHeight(config, "kimi", 20),
+                      std::invalid_argument);
+}
+
 TEST_CASE("Dashboard layout persists and missing config uses defaults",
           "[layout]") {
     const auto stamp =
@@ -83,11 +124,13 @@ TEST_CASE("Dashboard layout persists and missing config uses defaults",
     auto config = sys_mon::defaultDashboardLayout();
     sys_mon::setDashboardColumnCount(config, 3);
     sys_mon::moveDashboardCard(config, "kimi", 0, 0);
+    sys_mon::setDashboardCardHeight(config, "kimi", 340);
     sys_mon::saveDashboardLayout(config, path);
 
     const auto loaded = sys_mon::loadDashboardLayout(path);
     REQUIRE(loaded.column_count == 3);
     REQUIRE(loaded.layouts.at(3).at(0).front() == "kimi");
+    REQUIRE(loaded.heights.at(3).at("kimi") == 340);
 
     {
         std::ofstream invalid(path, std::ios::trunc);

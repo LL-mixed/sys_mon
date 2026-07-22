@@ -68,6 +68,17 @@ DashboardColumns normalizeColumns(const DashboardColumns& input,
     return output;
 }
 
+DashboardHeights normalizeHeights(const DashboardHeights& input) {
+    DashboardHeights output;
+    for (const auto& [card_id, height] : input) {
+        if (isKnownCard(card_id)) {
+            output[card_id] = std::clamp(
+                height, kDashboardCardMinHeight, kDashboardCardMaxHeight);
+        }
+    }
+    return output;
+}
+
 std::filesystem::path resolvePath(
     const std::optional<std::filesystem::path>& path) {
     return path.value_or(defaultDashboardLayoutPath());
@@ -85,6 +96,8 @@ DashboardLayoutConfig defaultDashboardLayout() {
     config.column_count = 2;
     config.layouts.emplace(2, defaultColumns(2));
     config.layouts.emplace(3, defaultColumns(3));
+    config.heights.emplace(2, DashboardHeights{});
+    config.heights.emplace(3, DashboardHeights{});
     return config;
 }
 
@@ -96,6 +109,10 @@ DashboardLayoutConfig normalizeDashboardLayout(
         const auto found = config.layouts.find(count);
         if (found != config.layouts.end()) {
             output.layouts[count] = normalizeColumns(found->second, count);
+        }
+        const auto heights = config.heights.find(count);
+        if (heights != config.heights.end()) {
+            output.heights[count] = normalizeHeights(heights->second);
         }
     }
     return output;
@@ -133,6 +150,23 @@ DashboardLayoutConfig parseDashboardLayoutJson(const std::string& body) {
             config.layouts.emplace(count, std::move(columns));
         }
     }
+    if (root.contains("heights") && root.at("heights").is_object()) {
+        for (const int count : {2, 3}) {
+            const std::string key = std::to_string(count);
+            if (!root.at("heights").contains(key) ||
+                !root.at("heights").at(key).is_object()) {
+                continue;
+            }
+            DashboardHeights heights;
+            for (const auto& [card_id, height] :
+                 root.at("heights").at(key).items()) {
+                if (height.is_number_integer()) {
+                    heights[card_id] = height.get<int>();
+                }
+            }
+            config.heights.emplace(count, std::move(heights));
+        }
+    }
     return normalizeDashboardLayout(config);
 }
 
@@ -143,8 +177,10 @@ std::string dashboardLayoutToJson(const DashboardLayoutConfig& config,
     root["version"] = kLayoutVersion;
     root["column_count"] = normalized.column_count;
     root["layouts"] = nlohmann::json::object();
+    root["heights"] = nlohmann::json::object();
     for (const int count : {2, 3}) {
         root["layouts"][std::to_string(count)] = normalized.layouts.at(count);
+        root["heights"][std::to_string(count)] = normalized.heights.at(count);
     }
     return root.dump(indent);
 }
@@ -248,6 +284,32 @@ void moveDashboardCard(DashboardLayoutConfig& config,
     const auto offset = std::min(target_index, destination.size());
     destination.insert(destination.begin() + static_cast<std::ptrdiff_t>(offset),
                        card_id);
+}
+
+void setDashboardCardHeight(DashboardLayoutConfig& config,
+                            const std::string& card_id,
+                            int height) {
+    if (!isKnownCard(card_id)) {
+        throw std::invalid_argument("unknown dashboard card: " + card_id);
+    }
+    if (height < kDashboardCardMinHeight ||
+        height > kDashboardCardMaxHeight) {
+        throw std::invalid_argument("dashboard card height must be between " +
+                                    std::to_string(kDashboardCardMinHeight) +
+                                    " and " +
+                                    std::to_string(kDashboardCardMaxHeight));
+    }
+    config = normalizeDashboardLayout(config);
+    config.heights.at(config.column_count)[card_id] = height;
+}
+
+void clearDashboardCardHeight(DashboardLayoutConfig& config,
+                              const std::string& card_id) {
+    if (!isKnownCard(card_id)) {
+        throw std::invalid_argument("unknown dashboard card: " + card_id);
+    }
+    config = normalizeDashboardLayout(config);
+    config.heights.at(config.column_count).erase(card_id);
 }
 
 }  // namespace sys_mon

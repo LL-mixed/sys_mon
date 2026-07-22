@@ -16,6 +16,8 @@ cmake --build build                   # Build all targets
 ./build/src/cli/sys_mon --watch       # TUI mode
 ./build/src/cli/sys_mon layout show   # Shared GUI/TUI card layout
 ./build/src/cli/sys_mon layout columns 3
+./build/src/cli/sys_mon layout height kimi 320
+./build/src/cli/sys_mon layout height kimi auto
 
 # Testing
 cmake --build build --target sys_mon_tests
@@ -32,13 +34,13 @@ cd src/tauri-app && npm test                        # GUI interaction logic
 | `[json]` | JSON serialization (6 cases) |
 | `[glm]` | GLM credentials, response parsing, serialization, and CLI (5 cases) |
 | `[kimi]` | Kimi credentials, managed-usage parsing, serialization, and CLI (5 cases) |
-| `[layout]` | Shared layout defaults, persistence, C API, and CLI (9 cases) |
+| `[layout]` | Shared layout defaults, persistence, C API, and CLI (13 cases) |
 | `[linux_static]` | Linux hardware static parsing (3 cases) |
 | `[linux_hw_status]` | Linux hw status: temp, battery (3 cases) |
 | `[linux_system]` | Linux system live: load, network, ports (3 cases) |
 | `[integration]` | Real hardware collection (3 cases) |
 | `[c_api]` | C API: create/destroy, collect, JSON, layout (7 cases) |
-| `[cli_args]` | CLI argument parser (20 cases) |
+| `[cli_args]` | CLI argument parser (22 cases) |
 
 GUI interaction helpers use Node's built-in test runner under
 `src/tauri-app/tests/`. Dashboard card reordering uses Pointer Events rather
@@ -54,6 +56,21 @@ logged rather than silently ignored.
 Multi-ring cards must allocate responsive width on the parent grid or flex
 tracks. Do not size a ring as a percentage of an intrinsically sized flex item;
 WebKit can collapse that circular dependency and overlap the ring labels.
+Single-ring provider cards must reuse the Codex ring geometry and caption
+rhythm. Provider identity metadata belongs in diagnostics, not as a subtitle in
+the compact dashboard card.
+All provider quota rings, including Kimi's Weekly and 5H pair, visualize the
+remaining percentage. Metadata below every ring shows only the reset countdown;
+do not repeat the used percentage because the displayed remaining percentage
+already conveys the quota state.
+Provider quota rings use a three-line center: period, percentage, then
+`REMAINING`. Codex uses `7D`, GLM uses `5H`, and Kimi uses `7D` and `5H` for
+its paired rings.
+Dashboard cards must never shrink below their content or allow descendants to
+paint outside the card border. When a column exceeds the viewport, keep cards
+intact and scroll the column instead of compressing individual cards. Columns
+remain wheel/trackpad-scrollable, but scrollbar chrome stays hidden. Do not use
+timers or transient CSS state to toggle scrollbar visibility.
 
 ## Architecture
 
@@ -81,7 +98,11 @@ Dashboard layout is stored as versioned JSON under
 `$XDG_CONFIG_HOME/sys_mon/layout.json` (falling back to
 `~/.config/sys_mon/layout.json`). Two-column and three-column arrangements are
 stored independently; card IDs are stable public identifiers and unknown or
-duplicate IDs are removed during normalization.
+duplicate IDs are removed during normalization. GUI card minimum heights are
+also stored independently for each card in each column mode. They are edited by
+dragging the card's bottom edge in Layout Edit mode and may be set or cleared
+with `layout height CARD PX|auto`. The TUI intentionally ignores pixel heights
+while sharing the active column count and card order.
 
 ## Platform Handling
 

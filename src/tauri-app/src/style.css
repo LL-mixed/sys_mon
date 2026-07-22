@@ -110,24 +110,19 @@ body {
 .column {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
   overflow-y: auto;
-  padding-right: 4px;
+  scrollbar-width: none;
 }
 
-/* Auto-hide scrollbar: visible while scrolling, fades out 3s after stop. */
-.column::-webkit-scrollbar { width: 4px; }
-.column::-webkit-scrollbar-track { background: transparent; }
-.column::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 2px;
-  transition: opacity 0.4s ease;
-}
-.column.scroll-idle::-webkit-scrollbar-thumb { opacity: 0; }
+.column::-webkit-scrollbar { display: none; }
 
 .section {
+  flex-shrink: 0;
+  overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -250,13 +245,16 @@ body {
 }
 
 .kimi-rings {
-  flex: 0 0 50%;
+  flex: 0 1 50%;
   min-width: 0;
   margin-left: -4px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+  width: 100%;
+  max-width: 248px;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 10px;
 }
 
 .kimi-ring-item {
@@ -264,16 +262,19 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 4px;
+  min-width: 0;
 }
 
-.kimi-reset {
-  font-family: var(--font-mono);
+.kimi-meta-row {
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 4px;
   font-size: 9px;
-  white-space: nowrap;
+  line-height: 1.2;
 }
 
-.kimi-reset strong {
-  color: var(--text);
+.kimi-meta-row .bold {
+  white-space: nowrap;
 }
 
 .codex-right.kimi-extra {
@@ -299,17 +300,34 @@ body {
 }
 
 .kimi-ring-weekly .codex-ring-pct {
-  font-size: 27px;
+  font-size: 33px;
 }
 
 .kimi-ring-five-hour .codex-ring-pct {
-  font-size: 18px;
+  font-size: 23px;
 }
 
 .kimi-ring-five-hour .codex-ring-label {
   margin-top: 1px;
   font-size: 8px;
   letter-spacing: 0.2px;
+}
+
+.kimi-ring-five-hour .codex-ring-period {
+  font-size: 8px;
+}
+
+.kimi-ring-weekly,
+.kimi-ring-five-hour {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1;
+}
+
+.kimi-ring-weekly > svg,
+.kimi-ring-five-hour > svg {
+  width: 100%;
+  height: 100%;
 }
 
 .codex-head {
@@ -336,14 +354,6 @@ body {
   font-family: var(--font-mono);
   word-break: break-word;
   line-height: 1.4;
-}
-
-.glm-identity {
-  margin: -2px 0 2px;
-  font-size: 10px;
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
 
 .glm-metric-head {
@@ -412,10 +422,6 @@ body {
   font-family: var(--font-mono);
 }
 
-.codex-meta-sep {
-  color: var(--border);
-}
-
 .codex-ring {
   flex-shrink: 0;
 }
@@ -434,6 +440,15 @@ body {
   font-family: var(--font-mono);
   font-size: 33px;
   font-weight: 700;
+}
+
+.codex-ring-period {
+  margin-bottom: 2px;
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
 }
 
 .codex-ring-label {
@@ -537,11 +552,8 @@ td {
 }
 
 .dashboard[data-columns="3"] .kimi-rings {
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   width: 100%;
-  max-width: 226px;
-  gap: 10px;
+  max-width: 248px;
 }
 
 .dashboard[data-columns="3"] .kimi-ring-item {
@@ -557,32 +569,6 @@ td {
   border-left: 0;
   padding-top: 8px;
   padding-left: 0;
-}
-
-.dashboard[data-columns="3"] .kimi-ring-weekly {
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 1;
-}
-
-.dashboard[data-columns="3"] .kimi-ring-five-hour {
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 1;
-}
-
-.dashboard[data-columns="3"] .kimi-ring-weekly > svg,
-.dashboard[data-columns="3"] .kimi-ring-five-hour > svg {
-  width: 100%;
-  height: 100%;
-}
-
-.dashboard[data-columns="3"] .kimi-ring-weekly .codex-ring-pct {
-  font-size: 25px;
-}
-
-.dashboard[data-columns="3"] .kimi-ring-five-hour .codex-ring-pct {
-  font-size: 17px;
 }
 
 .dashboard[data-columns="3"] table {
@@ -639,12 +625,30 @@ td {
   transform: translateX(-50%);
 }
 
+.layout-editing .section[data-card-id]::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 12px;
+  background: linear-gradient(var(--accent), var(--accent)) center bottom 3px /
+    32px 2px no-repeat;
+  cursor: ns-resize;
+}
+
 .layout-editing .section[data-card-id]:active {
   cursor: grabbing;
 }
 
 .layout-editing .section.dragging {
   opacity: 0.28;
+}
+
+.layout-editing .section.resizing,
+.layout-editing .section.resizing:active {
+  cursor: ns-resize;
 }
 
 .layout-unavailable {
