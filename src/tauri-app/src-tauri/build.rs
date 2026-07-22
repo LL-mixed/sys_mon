@@ -11,12 +11,15 @@ fn main() {
     let lib_dir = project_root.join("build").join("src").join("api");
     let core_lib_dir = project_root.join("build").join("src").join("core");
     let codex_lib_dir = project_root.join("build").join("src").join("codex");
+    let glm_lib_dir = project_root.join("build").join("src").join("glm");
     println!("cargo:rustc-link-search=native={}", lib_dir.display());
     println!("cargo:rustc-link-search=native={}", core_lib_dir.display());
     println!("cargo:rustc-link-search=native={}", codex_lib_dir.display());
+    println!("cargo:rustc-link-search=native={}", glm_lib_dir.display());
     println!("cargo:rustc-link-lib=static=sys_mon_static");
     println!("cargo:rustc-link-lib=static=sys_mon_core");
     println!("cargo:rustc-link-lib=static=codex_usage_core");
+    println!("cargo:rustc-link-lib=static=glm_usage_core");
 
     // sys_mon_static depends on sys_mon_core which depends on macOS frameworks.
     // When linking a static library, the linker needs to see the system

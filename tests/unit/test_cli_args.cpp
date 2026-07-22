@@ -54,6 +54,16 @@ TEST_CASE("system subcommand", "[cli_args]") {
     REQUIRE(args.category == Category::System);
 }
 
+TEST_CASE("glm subcommand", "[cli_args][glm]") {
+    char prog[] = "sys_mon";
+    char sub[] = "glm";
+    char flag[] = "--json";
+    char* argv[] = {prog, sub, flag, nullptr};
+    auto args = parseArgs(3, argv);
+    REQUIRE(args.category == Category::Glm);
+    REQUIRE(args.mode == Mode::Json);
+}
+
 TEST_CASE("top flag sets top_n", "[cli_args]") {
     char prog[] = "sys_mon";
     char f1[] = "--top";

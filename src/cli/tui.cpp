@@ -6,6 +6,7 @@
 #include "refresh_scheduler.hpp"
 #include "snapshot_source.hpp"
 #include "snapshot_store.hpp"
+#include "glm_usage.hpp"
 #include <ftxui/component/component.hpp>
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/dom/elements.hpp>
@@ -41,6 +42,19 @@ std::string formatBytes(uint64_t bytes) {
 std::string formatFloat(double val, int precision = 1) {
     std::ostringstream oss;
     oss << std::fixed << std::setprecision(precision) << val;
+    return oss.str();
+}
+
+std::string formatCompactCount(uint64_t value) {
+    const char* units[] = {"", "K", "M", "B", "T"};
+    int unit = 0;
+    double amount = static_cast<double>(value);
+    while (amount >= 1000.0 && unit < 4) {
+        amount /= 1000.0;
+        ++unit;
+    }
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(unit == 0 ? 0 : 1) << amount << units[unit];
     return oss.str();
 }
 
@@ -353,10 +367,101 @@ Element renderCodex(const CodexUsage& codex) {
     return window(text(" Codex "), vbox(lines));
 }
 
+GlmUsage toGlmUsage(const glm_usage::StoreSnapshot& store_state) {
+    GlmUsage out;
+    switch (store_state.state) {
+        case glm_usage::FetchState::kIdle:       out.fetch_state = GlmFetchState::Idle; break;
+        case glm_usage::FetchState::kRefreshing: out.fetch_state = GlmFetchState::Refreshing; break;
+        case glm_usage::FetchState::kSuccess:    out.fetch_state = GlmFetchState::Success; break;
+        case glm_usage::FetchState::kFailed:     out.fetch_state = GlmFetchState::Failed; break;
+    }
+    out.last_error = store_state.last_error;
+    if (!store_state.usage.has_value()) return out;
+
+    const auto& usage = *store_state.usage;
+    out.available = true;
+    out.five_hour_used_percent = usage.five_hour_used_percent;
+    out.reset_date = usage.reset_at;
+    out.weekly_used_percent = usage.weekly_used_percent;
+    out.accumulated_tokens = usage.accumulated_tokens;
+    out.accumulated_calls = usage.accumulated_calls;
+    if (!usage.plan_level.empty()) out.plan_level = usage.plan_level;
+    if (!usage.platform.empty()) out.platform = usage.platform;
+    return out;
+}
+
+Element renderGlm(const GlmUsage& glm) {
+    using TP = std::chrono::system_clock::time_point;
+    Elements lines;
+
+    std::string state_label;
+    Color state_color = Color::GrayLight;
+    switch (glm.fetch_state) {
+        case GlmFetchState::Idle:       state_label = "idle"; break;
+        case GlmFetchState::Refreshing: state_label = "…"; state_color = Color::Yellow; break;
+        case GlmFetchState::Success:    state_label = "ok"; state_color = Color::Green; break;
+        case GlmFetchState::Failed:     state_label = "err"; state_color = Color::Red; break;
+    }
+    std::string identity = glm.platform.value_or("GLM");
+    if (glm.plan_level.has_value()) identity += " · " + *glm.plan_level;
+    lines.push_back(hbox({
+        text(truncate(identity, 22)) | bold,
+        filler(),
+        text(state_label) | color(state_color) | dim,
+    }));
+
+    if (!glm.available) {
+        const std::string reason = glm.last_error.empty()
+            ? (glm.fetch_state == GlmFetchState::Refreshing ? "fetching…" : "unavailable")
+            : truncate(glm.last_error, 38);
+        lines.push_back(text(reason) | dim);
+        return window(text(" GLM-Coding-Plan "), vbox(lines));
+    }
+
+    const double pct = std::clamp(glm.five_hour_used_percent, 0.0, 100.0);
+    const Color usage_color = pct >= 75.0 ? Color::Red
+        : pct >= 50.0 ? Color::Yellow : Color::Green;
+    lines.push_back(hbox({
+        text("5H used ") | dim,
+        gauge(static_cast<float>(pct / 100.0)) | color(usage_color) | flex,
+        text(" " + formatFloat(pct) + "%") | color(usage_color),
+    }));
+
+    if (glm.reset_date.has_value()) {
+        const TP reset = std::chrono::system_clock::from_time_t(*glm.reset_date);
+        lines.push_back(hbox({
+            text("Reset in ") | dim,
+            text(codex_usage::dashboard_common::format_in_duration(reset)) | bold,
+            filler(),
+            text(codex_usage::dashboard_common::format_short_date(reset)) | dim,
+        }));
+    }
+    if (glm.weekly_used_percent.has_value()) {
+        lines.push_back(hbox({
+            text("Weekly ") | dim,
+            text(formatFloat(*glm.weekly_used_percent) + "%") | bold,
+        }));
+    }
+    if (glm.accumulated_tokens.has_value() || glm.accumulated_calls.has_value()) {
+        Elements accumulated = {text("24H ") | dim};
+        if (glm.accumulated_tokens.has_value()) {
+            accumulated.push_back(text(formatCompactCount(*glm.accumulated_tokens) + " tokens") | bold);
+        }
+        if (glm.accumulated_calls.has_value()) {
+            accumulated.push_back(filler());
+            accumulated.push_back(text(formatCompactCount(*glm.accumulated_calls) + " calls") | dim);
+        }
+        lines.push_back(hbox(accumulated));
+    }
+
+    return window(text(" GLM-Coding-Plan "), vbox(lines));
+}
+
 Element renderLeftColumn(const HardwareStatic& hw_static,
                          const HardwareStatus& hw_status,
                          const SystemLive& system_live,
-                         const CodexUsage& codex) {
+                         const CodexUsage& codex,
+                         const GlmUsage& glm) {
     Elements boxes;
     boxes.push_back(renderCPU(hw_static, hw_status, system_live));
     boxes.push_back(renderMemory(hw_static, system_live));
@@ -375,6 +480,7 @@ Element renderLeftColumn(const HardwareStatic& hw_static,
     // Codex panel always renders (shows a degraded state until data arrives),
     // filling the bottom-left blank area.
     boxes.push_back(renderCodex(codex));
+    boxes.push_back(renderGlm(glm));
     return vbox(boxes);
 }
 
@@ -512,6 +618,10 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
     codex_store.set_change_callback([&]() { screen.PostEvent(Event::Custom); });
     codex_scheduler.start();
 
+    glm_usage::Monitor glm_monitor;
+    glm_monitor.set_change_callback([&]() { screen.PostEvent(Event::Custom); });
+    glm_monitor.start();
+
     std::atomic<bool> running{true};
     std::mutex data_mutex;
     std::thread refresh_thread([&]() {
@@ -533,6 +643,7 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
         HardwareStatus status_snapshot;
         SystemLive live_snapshot;
         CodexUsage codex_snapshot;
+        GlmUsage glm_snapshot;
         {
             std::lock_guard<std::mutex> lock(data_mutex);
             status_snapshot = hw_status;
@@ -541,13 +652,15 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
         // codex_store.snapshot() is a short mutex-locked copy — safe off the
         // render thread and cheap enough for a redraw.
         codex_snapshot = toCodexUsage(codex_store.snapshot());
+        glm_snapshot = toGlmUsage(glm_monitor.snapshot());
         auto title_bar = hbox({
             text(" sys_mon ") | bold | inverted,
             text(" System Monitor ") | inverted | flex,
             text(" " + std::to_string(interval_sec) + "s | q: quit ") | dim | inverted,
         });
 
-        auto left = renderLeftColumn(hw_static, status_snapshot, live_snapshot, codex_snapshot);
+        auto left = renderLeftColumn(
+            hw_static, status_snapshot, live_snapshot, codex_snapshot, glm_snapshot);
         auto right = renderRightColumn(live_snapshot);
 
         auto content = hbox({
@@ -573,6 +686,7 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
     screen.Loop(component);
 
     running = false;
+    glm_monitor.stop();
     codex_scheduler.stop();
     if (refresh_thread.joinable()) {
         refresh_thread.join();

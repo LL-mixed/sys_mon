@@ -7,6 +7,7 @@ add_executable(sys_mon_cli
 target_link_libraries(sys_mon_cli PRIVATE
     sys_mon
     codex_usage_core
+    glm_usage_core
     ftxui::screen
     ftxui::dom
     ftxui::component

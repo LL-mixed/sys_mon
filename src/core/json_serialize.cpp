@@ -231,4 +231,34 @@ nlohmann::json toJson(const CodexUsage& codex) {
     return j;
 }
 
+static const char* glmStateLabel(GlmFetchState state) {
+    switch (state) {
+        case GlmFetchState::Idle:       return "idle";
+        case GlmFetchState::Refreshing: return "refreshing";
+        case GlmFetchState::Success:    return "success";
+        case GlmFetchState::Failed:     return "failed";
+    }
+    return "idle";
+}
+
+nlohmann::json toJson(const GlmUsage& glm) {
+    nlohmann::json j;
+    j["available"] = glm.available;
+    j["five_hour_used_percent"] = glm.five_hour_used_percent;
+    j["reset_date"] = timeToIso8601(glm.reset_date);
+    j["weekly_used_percent"] = glm.weekly_used_percent.has_value()
+                                    ? nlohmann::json(*glm.weekly_used_percent) : nullptr;
+    j["accumulated_tokens"] = glm.accumulated_tokens.has_value()
+                                  ? nlohmann::json(*glm.accumulated_tokens) : nullptr;
+    j["accumulated_calls"] = glm.accumulated_calls.has_value()
+                                 ? nlohmann::json(*glm.accumulated_calls) : nullptr;
+    j["plan_level"] = glm.plan_level.has_value()
+                          ? nlohmann::json(*glm.plan_level) : nullptr;
+    j["platform"] = glm.platform.has_value()
+                        ? nlohmann::json(*glm.platform) : nullptr;
+    j["fetch_state"] = glmStateLabel(glm.fetch_state);
+    j["last_error"] = glm.last_error;
+    return j;
+}
+
 } // namespace sys_mon

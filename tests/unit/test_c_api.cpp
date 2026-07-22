@@ -38,6 +38,9 @@ TEST_CASE("C API get_json returns valid JSON", "[c_api]") {
     // Parse as JSON to verify validity
     nlohmann::json j = nlohmann::json::parse(json);
     REQUIRE(j.is_object());
+    REQUIRE(j.contains("glm_coding_plan"));
+    REQUIRE_FALSE(j["glm_coding_plan"].contains("token"));
+    REQUIRE_FALSE(j["glm_coding_plan"].contains("auth_path"));
 
     std::free(json);
     sys_mon_destroy(ctx);

@@ -155,7 +155,8 @@ body {
 }
 
 /* Codex usage panel — ring display */
-#codex {
+#codex,
+#glm {
   padding: 10px 12px;
 }
 
@@ -183,6 +184,40 @@ body {
   font-family: var(--font-mono);
   word-break: break-word;
   line-height: 1.4;
+}
+
+.glm-identity {
+  margin: -2px 0 2px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.glm-metric-head {
+  margin-bottom: 5px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.glm-metric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.glm-metric-row span {
+  color: var(--dim);
+}
+
+.glm-metric-row strong {
+  color: #59b3d8;
+  font-size: 13px;
 }
 
 .codex-body {

@@ -20,6 +20,7 @@ public:
     HardwareStatus hwStatus() const;
     SystemLive     systemLive() const;
     CodexUsage     codexUsage() const;
+    GlmUsage       glmUsage() const;
 
     std::string lastError() const;
 

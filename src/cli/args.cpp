@@ -32,6 +32,8 @@ Args parseArgs(int argc, char* argv[]) {
             args.category = Category::Hardware;
         } else if (token == "system") {
             args.category = Category::System;
+        } else if (token == "glm") {
+            args.category = Category::Glm;
         } else if (token.rfind("--", 0) == 0) {
             throw ParseError("unknown flag: " + token);
         } else {

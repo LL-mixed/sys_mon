@@ -9,6 +9,15 @@ function formatTime(date) {
   return parts.map((part) => String(part).padStart(2, "0")).join(":");
 }
 
+function escapeHTML(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
 async function updateWindowTitle() {
   const title = `${APP_TITLE} - ${formatTime(new Date())}`;
   document.title = title;
@@ -199,7 +208,7 @@ function codexSeverityColor(remainingPct) {
 // Circular progress ring (SVG). Replicates codex-usage-gui's drawRingProgress:
 // track ring + arc starting at 12 o'clock sweeping clockwise, with the
 // percentage drawn large in the centre and a dim "remaining" label below.
-function ringHTML(pct, color) {
+function ringHTML(pct, color, label = "remaining") {
   const size = 138;                // ring box (px) — scaled with card height
   const cx = size / 2, cy = size / 2;
   const radius = 57;               // matches clamp(min(w,h)/2 - 6, 30, ..)
@@ -214,12 +223,12 @@ function ringHTML(pct, color) {
         <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none"
                 stroke="#14171c" stroke-width="${thickness}"/>
         <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none"
-                stroke="${color}" stroke-width="${thickness}" stroke-linecap="round"
+                stroke="${color}" stroke-width="${thickness}"
                 stroke-dasharray="${dash} ${circ - dash}"/>
       </svg>
       <div class="codex-ring-center">
         <span class="codex-ring-pct" style="color:${color}">${pct}%</span>
-        <span class="codex-ring-label">remaining</span>
+        <span class="codex-ring-label">${escapeHTML(label)}</span>
       </div>
     </div>`;
 }
@@ -302,6 +311,70 @@ function renderCodex(codex) {
   return html;
 }
 
+function formatCompactNumber(value) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
+  return new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(Number(value));
+}
+
+function glmUsageColor(usedPct) {
+  if (usedPct >= 75) return "#e65757";
+  if (usedPct >= 50) return "#e6c747";
+  return "#66cc66";
+}
+
+function renderGlm(glm) {
+  if (!glm) return "";
+
+  const stateColor = glm.fetch_state === "success" ? "#66cc66"
+    : glm.fetch_state === "refreshing" ? "#e6c747"
+    : glm.fetch_state === "failed" ? "#e65757" : "#8c8c8c";
+  const stateLabel = { idle: "idle", refreshing: "…", success: "ok", failed: "err" }[glm.fetch_state] || "—";
+  let html = `<div class="codex-head"><h3>GLM-Coding-Plan</h3><span class="codex-state" style="color:${stateColor}">${stateLabel}</span></div>`;
+
+  if (!glm.available) {
+    const rawReason = glm.last_error || (glm.fetch_state === "refreshing" ? "fetching…" : "unavailable");
+    const reason = rawReason.length > 64 ? rawReason.slice(0, 63) + "…" : rawReason;
+    html += `<div class="dim codex-reason">${escapeHTML(reason)}</div>`;
+    return html;
+  }
+
+  const identity = [glm.platform, glm.plan_level]
+    .filter(Boolean)
+    .map(escapeHTML)
+    .join(" · ");
+  if (identity) html += `<div class="glm-identity dim">${identity}</div>`;
+
+  const rawPct = Number(glm.five_hour_used_percent);
+  const pct = Math.max(0, Math.min(100, Number.isFinite(rawPct) ? rawPct : 0));
+  const usageColor = glmUsageColor(pct);
+  const metaLines = [];
+  if (glm.reset_date) {
+    const reset = formatCodexDate(glm.reset_date);
+    if (reset) metaLines.push(`<span class="dim">reset</span> <span class="bold">${reset.countdown}</span>`);
+  }
+  if (glm.weekly_used_percent !== null && glm.weekly_used_percent !== undefined) {
+    const weekly = Math.max(0, Math.min(100, Number(glm.weekly_used_percent) || 0));
+    metaLines.push(`<span class="dim">weekly</span> <span class="bold">${weekly.toFixed(1)}%</span>`);
+  }
+
+  html += `<div class="codex-body">`;
+  html += `<div class="codex-left">`;
+  html += `<div class="codex-ring-wrap">${ringHTML(Number(pct.toFixed(1)), usageColor, "5h used")}</div>`;
+  html += `<div class="codex-meta-row">${metaLines.join('<span class="codex-meta-sep">·</span>')}</div>`;
+  html += `</div>`;
+
+  html += `<div class="codex-right">`;
+  html += `<div class="glm-metric-head dim">24H accumulated</div>`;
+  html += `<div class="glm-metric-row"><span>Tokens</span><strong>${formatCompactNumber(glm.accumulated_tokens)}</strong></div>`;
+  html += `<div class="glm-metric-row"><span>Calls</span><strong>${formatCompactNumber(glm.accumulated_calls)}</strong></div>`;
+  html += `</div>`;
+  html += `</div>`;
+  return html;
+}
+
 async function refresh() {
   await updateWindowTitle();
   try {
@@ -342,6 +415,7 @@ function update(data) {
   fanEl.style.display = fanHtml ? "block" : "none";
 
   document.getElementById("codex").innerHTML = renderCodex(data.codex);
+  document.getElementById("glm").innerHTML = renderGlm(data.glm_coding_plan);
 
   document.getElementById("load").innerHTML = renderLoad(live);
   document.getElementById("processes").innerHTML = renderProcesses(live);

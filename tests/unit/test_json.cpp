@@ -196,3 +196,31 @@ TEST_CASE("Empty collections", "[json]")
         REQUIRE(j["ports"].empty());
     }
 }
+
+TEST_CASE("GLM Coding Plan usage serialization", "[json][glm]")
+{
+    GlmUsage glm;
+    glm.available = true;
+    glm.five_hour_used_percent = 40.5;
+    glm.reset_date = static_cast<std::time_t>(1784700000);
+    glm.weekly_used_percent = 52.0;
+    glm.accumulated_tokens = 12500000;
+    glm.accumulated_calls = 1234;
+    glm.plan_level = "pro";
+    glm.platform = "Z.AI";
+    glm.fetch_state = GlmFetchState::Success;
+
+    const json j = sys_mon::toJson(glm);
+
+    REQUIRE(j["available"] == true);
+    REQUIRE(j["five_hour_used_percent"].get<double>() == Catch::Approx(40.5));
+    REQUIRE(j["reset_date"] == "2026-07-22T06:00:00Z");
+    REQUIRE(j["weekly_used_percent"].get<double>() == Catch::Approx(52.0));
+    REQUIRE(j["accumulated_tokens"] == 12500000);
+    REQUIRE(j["accumulated_calls"] == 1234);
+    REQUIRE(j["plan_level"] == "pro");
+    REQUIRE(j["platform"] == "Z.AI");
+    REQUIRE(j["fetch_state"] == "success");
+    REQUIRE_FALSE(j.contains("token"));
+    REQUIRE_FALSE(j.contains("auth_path"));
+}

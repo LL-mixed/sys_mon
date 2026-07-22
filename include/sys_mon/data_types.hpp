@@ -151,3 +151,20 @@ struct CodexUsage {
     CodexFetchState            fetch_state = CodexFetchState::Idle;
     std::string                last_error;                // empty when healthy
 };
+
+// === GLM Coding Plan usage (refreshed on a slow cadence) ===
+
+enum class GlmFetchState { Idle, Refreshing, Success, Failed };
+
+struct GlmUsage {
+    bool                           available = false;
+    double                         five_hour_used_percent = 0.0;
+    std::optional<std::time_t>     reset_date;
+    std::optional<double>          weekly_used_percent;
+    std::optional<std::uint64_t>   accumulated_tokens;
+    std::optional<std::uint64_t>   accumulated_calls;
+    std::optional<std::string>     plan_level;
+    std::optional<std::string>     platform;
+    GlmFetchState                  fetch_state = GlmFetchState::Idle;
+    std::string                    last_error;
+};

@@ -3,12 +3,14 @@
 #include "sys_mon/monitor.hpp"
 #include "sys_mon/json_serialize.hpp"
 #include "platform/platform_collector.hpp"
+#include "glm_usage.hpp"
 #include <nlohmann/json.hpp>
 #include <iostream>
 #include <iomanip>
 #include <sstream>
 #include <cstdlib>
 #include <cmath>
+#include <ctime>
 #include <unistd.h>
 
 using namespace sys_mon;
@@ -162,6 +164,72 @@ static void printSystemLive(const SystemLive& live) {
     }
 }
 
+static GlmUsage toGlmUsage(const glm_usage::UsageSnapshot& usage) {
+    GlmUsage out;
+    out.available = true;
+    out.five_hour_used_percent = usage.five_hour_used_percent;
+    out.reset_date = usage.reset_at;
+    out.weekly_used_percent = usage.weekly_used_percent;
+    out.accumulated_tokens = usage.accumulated_tokens;
+    out.accumulated_calls = usage.accumulated_calls;
+    if (!usage.plan_level.empty()) out.plan_level = usage.plan_level;
+    if (!usage.platform.empty()) out.platform = usage.platform;
+    out.fetch_state = GlmFetchState::Success;
+    return out;
+}
+
+static std::string formatLocalTime(std::time_t value) {
+    std::tm tm_value{};
+    localtime_r(&value, &tm_value);
+    std::ostringstream output;
+    output << std::put_time(&tm_value, "%Y-%m-%d %H:%M:%S");
+    return output.str();
+}
+
+static int printGlmUsage(bool json_output) {
+    try {
+        auto credentials = glm_usage::load_credentials();
+        if (!credentials.has_value()) {
+            std::cerr << "Error: GLM credentials not found in OpenCode config "
+                      << "or auth; configure zai-coding-plan or set "
+                      << "ZAI_API_KEY\n";
+            return 1;
+        }
+
+        glm_usage::Client client;
+        const GlmUsage glm = toGlmUsage(client.fetch(*credentials));
+        if (json_output) {
+            nlohmann::json output;
+            output["glm_coding_plan"] = toJson(glm);
+            std::cout << output.dump(2) << "\n";
+            return 0;
+        }
+
+        std::cout << "=== GLM-Coding-Plan ===\n\n";
+        if (glm.platform.has_value()) std::cout << "Platform:   " << *glm.platform << "\n";
+        if (glm.plan_level.has_value()) std::cout << "Plan:       " << *glm.plan_level << "\n";
+        std::cout << "5H Used:    " << std::fixed << std::setprecision(1)
+                  << glm.five_hour_used_percent << "%\n";
+        if (glm.reset_date.has_value()) {
+            std::cout << "Reset At:   " << formatLocalTime(*glm.reset_date) << "\n";
+        }
+        if (glm.weekly_used_percent.has_value()) {
+            std::cout << "Weekly:     " << std::fixed << std::setprecision(1)
+                      << *glm.weekly_used_percent << "%\n";
+        }
+        if (glm.accumulated_tokens.has_value()) {
+            std::cout << "24H Tokens: " << *glm.accumulated_tokens << "\n";
+        }
+        if (glm.accumulated_calls.has_value()) {
+            std::cout << "24H Calls:  " << *glm.accumulated_calls << "\n";
+        }
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "Error: " << error.what() << "\n";
+        return 1;
+    }
+}
+
 static void printUsage(const char* prog) {
     std::cout << "Usage: " << prog << " [OPTIONS] [CATEGORY]" << "\n"
               << "\n"
@@ -170,6 +238,7 @@ static void printUsage(const char* prog) {
               << "Categories:" << "\n"
               << "  hardware        Show hardware info and status only" << "\n"
               << "  system          Show system live status only" << "\n"
+              << "  glm             Query GLM Coding Plan usage synchronously" << "\n"
               << "\n"
               << "Options:" << "\n"
               << "  --json          Output in JSON format" << "\n"
@@ -187,6 +256,7 @@ static void printUsage(const char* prog) {
               << "  sys_mon --gui           Desktop GUI with system tray" << "\n"
               << "  sys_mon hardware        Hardware info only" << "\n"
               << "  sys_mon system --json   System status as JSON" << "\n"
+              << "  sys_mon glm --json      GLM Coding Plan usage as JSON" << "\n"
               << "  sys_mon --list-ports    Quick port listing" << "\n";
 }
 
@@ -246,6 +316,10 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    if (args.category == Category::Glm) {
+        return printGlmUsage(args.mode == Mode::Json);
+    }
+
     Monitor monitor;
     bool ok = true;
 
@@ -274,6 +348,8 @@ int main(int argc, char* argv[]) {
         case Category::System:
             ok = monitor.collectSystemLive();
             break;
+        case Category::Glm:
+            break;
     }
 
     // Output based on mode
@@ -292,6 +368,8 @@ int main(int argc, char* argv[]) {
             }
             case Category::System:
                 json = toJson(monitor.systemLive()).dump(2);
+                break;
+            case Category::Glm:
                 break;
         }
         std::cout << json << "\n";

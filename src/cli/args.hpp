@@ -6,7 +6,7 @@
 namespace sys_mon::cli {
 
 enum class Mode { Snapshot, Json, Watch, Gui };
-enum class Category { All, Hardware, System };
+enum class Category { All, Hardware, System, Glm };
 
 struct Args {
     Mode     mode       = Mode::Snapshot;

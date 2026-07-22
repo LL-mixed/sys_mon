@@ -9,6 +9,7 @@
 #include "snapshot_source.hpp"
 #include "snapshot_store.hpp"
 #include "usage_snapshot.hpp"
+#include "glm_usage.hpp"
 #include <nlohmann/json.hpp>
 #include <chrono>
 #include <cstring>
@@ -79,6 +80,40 @@ CodexUsage toCodexUsage(const codex_usage::StoreSnapshot& store_state) {
     return out;
 }
 
+GlmFetchState toSysMonState(glm_usage::FetchState state) {
+    switch (state) {
+        case glm_usage::FetchState::kIdle:       return GlmFetchState::Idle;
+        case glm_usage::FetchState::kRefreshing: return GlmFetchState::Refreshing;
+        case glm_usage::FetchState::kSuccess:    return GlmFetchState::Success;
+        case glm_usage::FetchState::kFailed:     return GlmFetchState::Failed;
+    }
+    return GlmFetchState::Idle;
+}
+
+GlmUsage toGlmUsage(const glm_usage::StoreSnapshot& store_state) {
+    GlmUsage out;
+    out.fetch_state = toSysMonState(store_state.state);
+    out.last_error = store_state.last_error;
+    if (!store_state.usage.has_value()) {
+        return out;
+    }
+
+    const auto& usage = *store_state.usage;
+    out.available = true;
+    out.five_hour_used_percent = usage.five_hour_used_percent;
+    out.reset_date = usage.reset_at;
+    out.weekly_used_percent = usage.weekly_used_percent;
+    out.accumulated_tokens = usage.accumulated_tokens;
+    out.accumulated_calls = usage.accumulated_calls;
+    if (!usage.plan_level.empty()) {
+        out.plan_level = usage.plan_level;
+    }
+    if (!usage.platform.empty()) {
+        out.platform = usage.platform;
+    }
+    return out;
+}
+
 } // namespace
 
 struct Monitor::Impl {
@@ -87,6 +122,7 @@ struct Monitor::Impl {
     HardwareStatus hw_status;
     SystemLive system_live;
     CodexUsage codex;
+    GlmUsage glm;
     bool static_cached = false;
     std::string last_error;
 
@@ -99,6 +135,7 @@ struct Monitor::Impl {
         codex_usage::resolve_default_options()};
     codex_usage::SnapshotStore codex_store;
     std::unique_ptr<codex_usage::RefreshScheduler> codex_scheduler;
+    glm_usage::Monitor glm_monitor;
 };
 
 Monitor::Monitor() : impl_(std::make_unique<Impl>()) {
@@ -110,9 +147,13 @@ Monitor::Monitor() : impl_(std::make_unique<Impl>()) {
         impl_->codex_source, impl_->codex_store,
         std::chrono::minutes(5));
     impl_->codex_scheduler->start();
+    impl_->glm_monitor.start();
 }
 
 Monitor::~Monitor() {
+    if (impl_) {
+        impl_->glm_monitor.stop();
+    }
     if (impl_ && impl_->codex_scheduler) {
         impl_->codex_scheduler->stop();
     }
@@ -159,6 +200,7 @@ bool Monitor::collectAll() {
     if (!collectSystemLive()) ok = false;
     // Refresh the codex snapshot from the background store (non-blocking copy).
     impl_->codex = toCodexUsage(impl_->codex_store.snapshot());
+    impl_->glm = toGlmUsage(impl_->glm_monitor.snapshot());
     return ok;
 }
 
@@ -168,6 +210,7 @@ std::string Monitor::toJson() const {
     combined["hardware_status"] = sys_mon::toJson(impl_->hw_status);
     combined["system_live"] = sys_mon::toJson(impl_->system_live);
     combined["codex"] = sys_mon::toJson(impl_->codex);
+    combined["glm_coding_plan"] = sys_mon::toJson(impl_->glm);
     return combined.dump(2);
 }
 
@@ -175,6 +218,7 @@ HardwareStatic Monitor::staticInfo() const { return impl_->hw_static; }
 HardwareStatus Monitor::hwStatus() const { return impl_->hw_status; }
 SystemLive     Monitor::systemLive() const { return impl_->system_live; }
 CodexUsage     Monitor::codexUsage() const { return impl_->codex; }
+GlmUsage       Monitor::glmUsage() const { return impl_->glm; }
 std::string    Monitor::lastError() const { return impl_->last_error; }
 
 } // namespace sys_mon
