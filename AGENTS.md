@@ -53,6 +53,11 @@ Native Tauri menu commands are mapped from fixed Rust-side IDs and dispatched
 directly to the `main` WebView as the `sys-mon-layout-menu` DOM event. Keep this
 single-hop bridge observable: missing WebViews and evaluation failures must be
 logged rather than silently ignored.
+The application icon source is
+`src/tauri-app/src-tauri/icons/app-icon.svg`. Keep it as a full-bleed square
+without pre-rounded corners so platform masks are applied only once. Regenerate
+the platform icon set with `npx tauri icon` after changing the source; tray icons
+remain independent monochrome assets.
 Multi-ring cards must allocate responsive width on the parent grid or flex
 tracks. Do not size a ring as a percentage of an intrinsically sized flex item;
 WebKit can collapse that circular dependency and overlap the ring labels.

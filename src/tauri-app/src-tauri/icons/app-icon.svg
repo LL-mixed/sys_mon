@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"
+     viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="background" x1="120" y1="80" x2="904" y2="944"
+                    gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#262b42"/>
+      <stop offset="0.55" stop-color="#1d2033"/>
+      <stop offset="1" stop-color="#141624"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1"
+                    gradientTransform="translate(512 470) rotate(90) scale(470)"
+                    gradientUnits="userSpaceOnUse">
+      <stop stop-color="#34405d" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#141624" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gauge" x1="248" y1="220" x2="790" y2="760"
+                    gradientUnits="userSpaceOnUse">
+      <stop stop-color="#75e39b"/>
+      <stop offset="1" stop-color="#41bd75"/>
+    </linearGradient>
+    <linearGradient id="bars" x1="350" y1="360" x2="660" y2="730"
+                    gradientUnits="userSpaceOnUse">
+      <stop stop-color="#62c9ff"/>
+      <stop offset="1" stop-color="#438fe0"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="20" stdDeviation="18"
+                    flood-color="#070912" flood-opacity="0.42"/>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#background)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+
+  <g filter="url(#shadow)">
+    <circle cx="512" cy="500" r="310" fill="none" stroke="#343a50"
+            stroke-width="58"/>
+    <circle cx="512" cy="500" r="310" fill="none" stroke="url(#gauge)"
+            stroke-width="58" stroke-linecap="round"
+            stroke-dasharray="1510 438" transform="rotate(130 512 500)"/>
+
+    <g fill="url(#bars)">
+      <rect x="326" y="548" width="74" height="172" rx="37"/>
+      <rect x="425" y="456" width="74" height="264" rx="37"/>
+      <rect x="524" y="354" width="74" height="366" rx="37"/>
+      <rect x="623" y="505" width="74" height="215" rx="37"/>
+    </g>
+  </g>
+</svg>
