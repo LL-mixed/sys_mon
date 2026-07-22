@@ -8,23 +8,24 @@
   </head>
   <body>
     <div id="app">
-      <div class="dashboard">
+      <span class="layout-status" id="layout-status" aria-live="polite"></span>
+      <div class="dashboard" data-columns="2">
         <div class="column">
-          <div class="section" id="cpu"></div>
-          <div class="section" id="memory"></div>
-          <div class="section" id="gpu" style="display:none"></div>
-          <div class="section" id="disks" style="display:none"></div>
-          <div class="section" id="battery" style="display:none"></div>
-          <div class="section" id="fans" style="display:none"></div>
-          <div class="section" id="codex"></div>
-          <div class="section" id="glm"></div>
-          <div class="section" id="kimi"></div>
+          <div class="section" id="cpu" data-card-id="cpu"></div>
+          <div class="section" id="memory" data-card-id="memory"></div>
+          <div class="section" id="gpu" data-card-id="gpu" style="display:none"></div>
+          <div class="section" id="disks" data-card-id="disks" style="display:none"></div>
+          <div class="section" id="battery" data-card-id="battery" style="display:none"></div>
+          <div class="section" id="fans" data-card-id="fans" style="display:none"></div>
+          <div class="section" id="codex" data-card-id="codex"></div>
+          <div class="section" id="glm" data-card-id="glm"></div>
+          <div class="section" id="kimi" data-card-id="kimi"></div>
         </div>
         <div class="column">
-          <div class="section"><h2>Load Average</h2><div id="load"></div></div>
-          <div class="section"><h2>Top Processes</h2><div id="processes"></div></div>
-          <div class="section"><h2>Network</h2><div id="network"></div></div>
-          <div class="section" id="ports" style="display:none"><h2>Ports</h2><div id="ports-inner"></div></div>
+          <div class="section" data-card-id="load"><h2>Load Average</h2><div id="load"></div></div>
+          <div class="section" data-card-id="processes"><h2>Top Processes</h2><div id="processes"></div></div>
+          <div class="section" data-card-id="network"><h2>Network</h2><div id="network"></div></div>
+          <div class="section" id="ports" data-card-id="ports" style="display:none"></div>
         </div>
       </div>
     </div>

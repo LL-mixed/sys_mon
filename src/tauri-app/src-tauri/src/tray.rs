@@ -1,8 +1,8 @@
 use serde_json::Value;
 use tauri::{
-    App, Manager, Runtime,
-    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     menu::{MenuBuilder, MenuItemBuilder},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    App, Manager, Runtime,
 };
 
 pub struct TrayState<R: Runtime> {

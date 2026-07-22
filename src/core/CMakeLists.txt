@@ -1,6 +1,7 @@
 add_library(sys_mon_core STATIC
     data_types.cpp
     collector.cpp
+    dashboard_layout.cpp
     json_serialize.cpp
 )
 

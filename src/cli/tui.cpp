@@ -1,4 +1,5 @@
 #include "cli/tui.hpp"
+#include "sys_mon/dashboard_layout.hpp"
 #include "sys_mon/data_types.hpp"
 #include "codex_options.hpp"
 #include "composite_snapshot_source.hpp"
@@ -562,37 +563,6 @@ Element renderKimi(const KimiUsage& kimi) {
     return window(text(" Kimi-Coding "), vbox(lines));
 }
 
-Element renderLeftColumn(const HardwareStatic& hw_static,
-                         const HardwareStatus& hw_status,
-                         const SystemLive& system_live,
-                         const CodexUsage& codex,
-                         const GlmUsage& glm,
-                         const KimiUsage& kimi) {
-    Elements boxes;
-    boxes.push_back(renderCPU(hw_static, hw_status, system_live));
-    boxes.push_back(renderMemory(hw_static, system_live));
-    if (!hw_static.gpus.empty()) {
-        boxes.push_back(renderGPU(hw_static, hw_status));
-    }
-    if (!hw_static.disks.empty()) {
-        boxes.push_back(renderDisks(hw_static));
-    }
-    if (hw_status.battery) {
-        boxes.push_back(renderBattery(hw_status));
-    }
-    if (!hw_status.fans.empty()) {
-        boxes.push_back(renderFans(hw_status));
-    }
-    // Codex panel always renders (shows a degraded state until data arrives),
-    // filling the bottom-left blank area.
-    boxes.push_back(renderCodex(codex));
-    boxes.push_back(renderGlm(glm));
-    boxes.push_back(renderKimi(kimi));
-    return vbox(boxes);
-}
-
-// === Right Column: System ===
-
 Element renderLoad(const SystemLive& live) {
     return window(text(" Load "), hbox({
         text(formatFloat(live.load.avg_1m, 2)) | xflex,
@@ -687,15 +657,69 @@ Element renderPorts(const SystemLive& live) {
     return window(text(" Ports "), vbox(lines));
 }
 
-Element renderRightColumn(const SystemLive& live) {
-    Elements boxes;
-    boxes.push_back(renderLoad(live) | yflex_shrink);
-    boxes.push_back(renderTopProcesses(live) | yflex_shrink);
-    boxes.push_back(renderNetwork(live) | yflex_shrink);
-    if (!live.ports.empty()) {
-        boxes.push_back(renderPorts(live) | yflex_shrink);
+std::optional<Element> renderDashboardCard(
+    const std::string& card_id,
+    const HardwareStatic& hw_static,
+    const HardwareStatus& hw_status,
+    const SystemLive& system_live,
+    const CodexUsage& codex,
+    const GlmUsage& glm,
+    const KimiUsage& kimi) {
+    if (card_id == "cpu") return renderCPU(hw_static, hw_status, system_live);
+    if (card_id == "memory") return renderMemory(hw_static, system_live);
+    if (card_id == "gpu") {
+        if (hw_static.gpus.empty()) return std::nullopt;
+        return renderGPU(hw_static, hw_status);
     }
-    return vbox(boxes);
+    if (card_id == "disks") {
+        if (hw_static.disks.empty()) return std::nullopt;
+        return renderDisks(hw_static);
+    }
+    if (card_id == "battery") {
+        if (!hw_status.battery) return std::nullopt;
+        return renderBattery(hw_status);
+    }
+    if (card_id == "fans") {
+        if (hw_status.fans.empty()) return std::nullopt;
+        return renderFans(hw_status);
+    }
+    if (card_id == "codex") return renderCodex(codex);
+    if (card_id == "glm") return renderGlm(glm);
+    if (card_id == "kimi") return renderKimi(kimi);
+    if (card_id == "load") return renderLoad(system_live);
+    if (card_id == "processes") return renderTopProcesses(system_live);
+    if (card_id == "network") return renderNetwork(system_live);
+    if (card_id == "ports") {
+        if (system_live.ports.empty()) return std::nullopt;
+        return renderPorts(system_live);
+    }
+    return std::nullopt;
+}
+
+Element renderDashboard(
+    const DashboardLayoutConfig& layout,
+    const HardwareStatic& hw_static,
+    const HardwareStatus& hw_status,
+    const SystemLive& system_live,
+    const CodexUsage& codex,
+    const GlmUsage& glm,
+    const KimiUsage& kimi) {
+    Elements rendered_columns;
+    const auto& columns = layout.layouts.at(layout.column_count);
+    for (const auto& cards : columns) {
+        Elements rendered_cards;
+        for (const auto& card_id : cards) {
+            auto card = renderDashboardCard(
+                card_id, hw_static, hw_status, system_live, codex, glm, kimi);
+            if (card.has_value()) {
+                const bool shrink = card_id == "load" || card_id == "processes" ||
+                                    card_id == "network" || card_id == "ports";
+                rendered_cards.push_back(shrink ? *card | yflex_shrink : *card);
+            }
+        }
+        rendered_columns.push_back(vbox(rendered_cards) | flex);
+    }
+    return hbox(rendered_columns);
 }
 
 } // anonymous namespace
@@ -710,6 +734,7 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
     hw_static = collector->collectHardwareStatic();
     hw_status = collector->collectHardwareStatus();
     system_live = collector->collectSystemLive();
+    DashboardLayoutConfig dashboard_layout = loadDashboardLayout();
 
     auto screen = ScreenInteractive::Fullscreen();
 
@@ -741,10 +766,12 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
             if (!running) break;
             auto new_status = collector->collectHardwareStatus();
             auto new_live = collector->collectSystemLive();
+            auto new_layout = loadDashboardLayout();
             {
                 std::lock_guard<std::mutex> lock(data_mutex);
                 hw_status = std::move(new_status);
                 system_live = std::move(new_live);
+                dashboard_layout = std::move(new_layout);
             }
             screen.PostEvent(Event::Custom);
         }
@@ -756,10 +783,12 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
         CodexUsage codex_snapshot;
         GlmUsage glm_snapshot;
         KimiUsage kimi_snapshot;
+        DashboardLayoutConfig layout_snapshot;
         {
             std::lock_guard<std::mutex> lock(data_mutex);
             status_snapshot = hw_status;
             live_snapshot = system_live;
+            layout_snapshot = dashboard_layout;
         }
         // codex_store.snapshot() is a short mutex-locked copy — safe off the
         // render thread and cheap enough for a redraw.
@@ -769,18 +798,13 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
         auto title_bar = hbox({
             text(" sys_mon ") | bold | inverted,
             text(" System Monitor ") | inverted | flex,
-            text(" " + std::to_string(interval_sec) + "s | q: quit ") | dim | inverted,
+            text(" " + std::to_string(layout_snapshot.column_count) + "col | " +
+                 std::to_string(interval_sec) + "s | q: quit ") | dim | inverted,
         });
 
-        auto left = renderLeftColumn(
-            hw_static, status_snapshot, live_snapshot, codex_snapshot, glm_snapshot,
-            kimi_snapshot);
-        auto right = renderRightColumn(live_snapshot);
-
-        auto content = hbox({
-            left | flex,
-            right | flex,
-        });
+        auto content = renderDashboard(
+            layout_snapshot, hw_static, status_snapshot, live_snapshot,
+            codex_snapshot, glm_snapshot, kimi_snapshot);
 
         return vbox({
             title_bar,

@@ -14,12 +14,15 @@ cmake --build build                   # Build all targets
 ./build/src/cli/sys_mon               # Run CLI (snapshot mode)
 ./build/src/cli/sys_mon --json        # JSON output
 ./build/src/cli/sys_mon --watch       # TUI mode
+./build/src/cli/sys_mon layout show   # Shared GUI/TUI card layout
+./build/src/cli/sys_mon layout columns 3
 
 # Testing
 cmake --build build --target sys_mon_tests
 ctest --test-dir build                              # Run all tests
 ./build/tests/sys_mon_tests "[tag]"                 # By tag: [json], [linux_static], [linux_hw_status], [linux_system], [integration], [c_api], [cli_args]
 ./build/tests/sys_mon_tests "test case name"        # Single test case
+cd src/tauri-app && npm test                        # GUI interaction logic
 ```
 
 ## Test Tags
@@ -29,19 +32,39 @@ ctest --test-dir build                              # Run all tests
 | `[json]` | JSON serialization (6 cases) |
 | `[glm]` | GLM credentials, response parsing, serialization, and CLI (5 cases) |
 | `[kimi]` | Kimi credentials, managed-usage parsing, serialization, and CLI (5 cases) |
+| `[layout]` | Shared layout defaults, persistence, C API, and CLI (9 cases) |
 | `[linux_static]` | Linux hardware static parsing (3 cases) |
 | `[linux_hw_status]` | Linux hw status: temp, battery (3 cases) |
 | `[linux_system]` | Linux system live: load, network, ports (3 cases) |
 | `[integration]` | Real hardware collection (3 cases) |
-| `[c_api]` | C API: create/destroy, collect, JSON (6 cases) |
-| `[cli_args]` | CLI argument parser (16 cases) |
+| `[c_api]` | C API: create/destroy, collect, JSON, layout (7 cases) |
+| `[cli_args]` | CLI argument parser (20 cases) |
+
+GUI interaction helpers use Node's built-in test runner under
+`src/tauri-app/tests/`. Dashboard card reordering uses Pointer Events rather
+than native HTML drag/drop because it must behave consistently in Tauri's
+WebKit view. The persisted layout model is the source of truth: pointer previews
+may move DOM placeholders, but pointer release updates the model before the DOM
+is rendered. Keep pointer targeting and layout transitions independent from
+Tauri so they remain testable without launching a desktop window.
+Native Tauri menu commands are mapped from fixed Rust-side IDs and dispatched
+directly to the `main` WebView as the `sys-mon-layout-menu` DOM event. Keep this
+single-hop bridge observable: missing WebViews and evaluation failures must be
+logged rather than silently ignored.
+Multi-ring cards must allocate responsive width on the parent grid or flex
+tracks. Do not size a ring as a percentage of an intrinsically sized flex item;
+WebKit can collapse that circular dependency and overlap the ring labels.
 
 ## Architecture
 
 Four layers, strict downward dependency:
 
 1. **Platform Abstraction** (`src/platform/{linux,macos}/`) — implements `PlatformCollector` interface. Linux reads `/proc`/`/sys`/ioctl + lm-sensors/libudev/NVML. macOS uses `sysctl`/`IOKit`.
-2. **Core Collectors** (`src/core/`) — three categories: `HardwareStaticCollector` (cached), `HardwareStatusCollector`, `SystemLiveCollector`. All inherit `Collector` with `refresh()`.
+2. **Core Services** (`src/core/`) — the three collector categories plus shared,
+   frontend-independent configuration models. Dashboard layout configuration
+   lives here so the GUI, TUI, and CLI use the same validation and persistence
+   rules.
+   Collectors inherit `Collector` with `refresh()`.
 3. **Public API** (`src/api/`, headers in `include/sys_mon/`) — C API (`sys_mon_*` functions) + C++ API (`sys_mon::Monitor` class). Shared library target `sys_mon`.
 4. **CLI Frontend** (`src/cli/`) — snapshot, JSON (`--json`), TUI (`--watch`, FTXUI). Links shared library.
 
@@ -53,6 +76,12 @@ DTOs remain in `include/sys_mon/data_types.hpp` so CLI, TUI, and GUI consume the
 same sanitized snapshot.
 
 Data model: `HardwareStatic`, `HardwareStatus`, `SystemLive` in `include/sys_mon/data_types.hpp`. All optional fields use `std::optional`.
+
+Dashboard layout is stored as versioned JSON under
+`$XDG_CONFIG_HOME/sys_mon/layout.json` (falling back to
+`~/.config/sys_mon/layout.json`). Two-column and three-column arrangements are
+stored independently; card IDs are stable public identifiers and unknown or
+duplicate IDs are removed during normalization.
 
 ## Platform Handling
 

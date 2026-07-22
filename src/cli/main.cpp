@@ -1,5 +1,6 @@
 #include "cli/args.hpp"
 #include "cli/tui.hpp"
+#include "sys_mon/dashboard_layout.hpp"
 #include "sys_mon/monitor.hpp"
 #include "sys_mon/json_serialize.hpp"
 #include "platform/platform_collector.hpp"
@@ -302,6 +303,62 @@ static int printKimiUsage(bool json_output) {
     }
 }
 
+static void printDashboardLayout(const DashboardLayoutConfig& config) {
+    std::cout << "Columns: " << config.column_count << "\n";
+    const auto& columns = config.layouts.at(config.column_count);
+    for (std::size_t column = 0; column < columns.size(); ++column) {
+        std::cout << "  " << column + 1 << ": ";
+        for (std::size_t index = 0; index < columns[column].size(); ++index) {
+            if (index > 0) std::cout << ", ";
+            std::cout << columns[column][index];
+        }
+        std::cout << "\n";
+    }
+}
+
+static int handleDashboardLayout(const Args& args) {
+    try {
+        auto config = loadDashboardLayout();
+        std::string result;
+        switch (args.layout_action) {
+            case LayoutAction::Show:
+                break;
+            case LayoutAction::Columns:
+                setDashboardColumnCount(config, args.layout_columns);
+                saveDashboardLayout(config);
+                result = "Layout set to " + std::to_string(args.layout_columns) +
+                         " columns.";
+                break;
+            case LayoutAction::Move:
+                moveDashboardCard(
+                    config, args.layout_card,
+                    static_cast<std::size_t>(args.layout_column - 1),
+                    static_cast<std::size_t>(args.layout_index - 1));
+                saveDashboardLayout(config);
+                result = "Moved " + args.layout_card + " to column " +
+                         std::to_string(args.layout_column) + ", position " +
+                         std::to_string(args.layout_index) + ".";
+                break;
+            case LayoutAction::Reset:
+                config = defaultDashboardLayout();
+                saveDashboardLayout(config);
+                result = "Dashboard layout reset to defaults.";
+                break;
+        }
+
+        if (args.mode == Mode::Json) {
+            std::cout << dashboardLayoutToJson(config) << "\n";
+        } else {
+            if (!result.empty()) std::cout << result << "\n";
+            printDashboardLayout(config);
+        }
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "Error: " << error.what() << "\n";
+        return 1;
+    }
+}
+
 static void printUsage(const char* prog) {
     std::cout << "Usage: " << prog << " [OPTIONS] [CATEGORY]" << "\n"
               << "\n"
@@ -312,6 +369,7 @@ static void printUsage(const char* prog) {
               << "  system          Show system live status only" << "\n"
               << "  glm             Query GLM Coding Plan usage synchronously" << "\n"
               << "  kimi            Query Kimi Coding usage synchronously" << "\n"
+              << "  layout          Show or edit the shared GUI/TUI layout" << "\n"
               << "\n"
               << "Options:" << "\n"
               << "  --json          Output in JSON format" << "\n"
@@ -331,6 +389,10 @@ static void printUsage(const char* prog) {
               << "  sys_mon system --json   System status as JSON" << "\n"
               << "  sys_mon glm --json      GLM Coding Plan usage as JSON" << "\n"
               << "  sys_mon kimi --json     Kimi Coding usage as JSON" << "\n"
+              << "  sys_mon layout show     Show the active card layout" << "\n"
+              << "  sys_mon layout columns 3" << "\n"
+              << "  sys_mon layout move kimi --column 2 --index 1" << "\n"
+              << "  sys_mon layout reset    Restore the default layout" << "\n"
               << "  sys_mon --list-ports    Quick port listing" << "\n";
 }
 
@@ -347,6 +409,10 @@ int main(int argc, char* argv[]) {
     if (args.help) {
         printUsage(argc > 0 ? argv[0] : "sys_mon");
         return 0;
+    }
+
+    if (args.category == Category::Layout) {
+        return handleDashboardLayout(args);
     }
 
     if (args.mode == Mode::Watch) {
@@ -427,6 +493,7 @@ int main(int argc, char* argv[]) {
             break;
         case Category::Glm:
         case Category::Kimi:
+        case Category::Layout:
             break;
     }
 
@@ -449,6 +516,7 @@ int main(int argc, char* argv[]) {
                 break;
             case Category::Glm:
             case Category::Kimi:
+            case Category::Layout:
                 break;
         }
         std::cout << json << "\n";

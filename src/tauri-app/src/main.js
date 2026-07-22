@@ -1,8 +1,44 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
+import {
+  findDropColumn,
+  findInsertionTarget,
+  moveCardInColumns,
+} from "./layout-drag.js";
+import { registerLayoutMenuListener } from "./layout-menu.js";
+
 const REFRESH_MS = 2000;
 const APP_TITLE = "System Monitor";
+
+let dashboardLayout = null;
+let layoutEditing = false;
+let draggedCard = null;
+let dragPlaceholder = null;
+let dragPointerId = null;
+let dragTargetColumn = null;
+let dragTargetIndex = null;
+let latestData = null;
+let layoutSaveQueue = Promise.resolve();
+let layoutRevision = 0;
+
+function fallbackDashboardLayout() {
+  return {
+    version: 1,
+    column_count: 2,
+    layouts: {
+      "2": [
+        ["cpu", "memory", "gpu", "disks", "battery", "fans", "codex", "glm", "kimi"],
+        ["load", "processes", "network", "ports"],
+      ],
+      "3": [
+        ["cpu", "memory", "gpu", "disks", "battery", "fans"],
+        ["codex", "glm", "kimi"],
+        ["load", "processes", "network", "ports"],
+      ],
+    },
+  };
+}
 
 function formatTime(date) {
   const parts = [date.getHours(), date.getMinutes(), date.getSeconds()];
@@ -64,9 +100,7 @@ function renderCPU(hw, status, live) {
   let html = `<h3>${cpu.model || "Unknown CPU"}</h3>`;
   html += `<div class="dim">${cpu.cores || 0}C/${cpu.threads || 0}T</div>`;
   if (temp) {
-    html += gaugeHTML("Temp", `${temp.current.toFixed(0)}°C`,
-      temp.max_threshold > 0 ? temp.current / temp.max_threshold : temp.current / 100,
-      tempColor(temp.current));
+    html += `<div class="dim" style="color:${tempColor(temp.current)}">${temp.current.toFixed(0)}°C</div>`;
   } else if (status.thermal_pressure) {
     const tpColor = status.thermal_pressure === "Nominal" ? "#50c878" :
                     status.thermal_pressure === "Moderate" ? "#f0c83c" :
@@ -237,7 +271,7 @@ function ringHTML(pct, color, label = "remaining", size = 138, className = "") {
 function renderCodex(codex) {
   if (!codex) return "";
   // Friendly display name for the plan type returned by the codex backend.
-  const planDisplay = { prolite: "Codex-Pro-Lite", proflite: "Codex-Pro-Lite" };
+  const planDisplay = { prolite: "codex-gpt", proflite: "codex-gpt" };
   const plan = planDisplay[(codex.plan_type || "").toLowerCase()] || codex.plan_type || "codex";
   const stateColor = codex.fetch_state === "success" ? "#66cc66"
     : codex.fetch_state === "refreshing" ? "#e6c747"
@@ -331,7 +365,7 @@ function renderGlm(glm) {
     : glm.fetch_state === "refreshing" ? "#e6c747"
     : glm.fetch_state === "failed" ? "#e65757" : "#8c8c8c";
   const stateLabel = { idle: "idle", refreshing: "…", success: "ok", failed: "err" }[glm.fetch_state] || "—";
-  let html = `<div class="codex-head"><h3>GLM-Coding-Plan</h3><span class="codex-state" style="color:${stateColor}">${stateLabel}</span></div>`;
+  let html = `<div class="codex-head"><h3>zcode-glm</h3><span class="codex-state" style="color:${stateColor}">${stateLabel}</span></div>`;
 
   if (!glm.available) {
     const rawReason = glm.last_error || (glm.fetch_state === "refreshing" ? "fetching…" : "unavailable");
@@ -403,7 +437,7 @@ function renderKimi(kimi) {
     : kimi.fetch_state === "refreshing" ? "#e6c747"
     : kimi.fetch_state === "failed" ? "#e65757" : "#8c8c8c";
   const stateLabel = { idle: "idle", refreshing: "…", success: "ok", failed: "err" }[kimi.fetch_state] || "—";
-  let html = `<div class="codex-head"><h3>Kimi-Coding</h3><span class="codex-state" style="color:${stateColor}">${stateLabel}</span></div>`;
+  let html = `<div class="codex-head"><h3>kimi-k</h3><span class="codex-state" style="color:${stateColor}">${stateLabel}</span></div>`;
 
   if (!kimi.available) {
     const rawReason = kimi.last_error || (kimi.fetch_state === "refreshing" ? "fetching…" : "unavailable");
@@ -425,6 +459,258 @@ function renderKimi(kimi) {
   return html;
 }
 
+function layoutColumns() {
+  return [...document.querySelectorAll(".dashboard > .column")];
+}
+
+function setupColumnScroll(column) {
+  if (column.dataset.scrollReady === "true") return;
+  column.dataset.scrollReady = "true";
+  let timer = null;
+  column.classList.add("scroll-idle");
+  column.addEventListener("scroll", () => {
+    column.classList.remove("scroll-idle");
+    clearTimeout(timer);
+    timer = setTimeout(() => column.classList.add("scroll-idle"), 3000);
+  }, { passive: true });
+}
+
+function setLayoutStatus(message, state = "") {
+  const status = document.getElementById("layout-status");
+  status.textContent = message;
+  status.dataset.state = state;
+}
+
+function updateColumnButtons() {
+  // Column-count buttons now live in the app menu; nothing to update here.
+}
+
+function applyDashboardLayout() {
+  const fallback = fallbackDashboardLayout();
+  const count = dashboardLayout?.column_count === 3 ? 3 : 2;
+  const dashboard = document.querySelector(".dashboard");
+  let columns = layoutColumns();
+  while (columns.length < count) {
+    const column = document.createElement("div");
+    column.className = "column";
+    dashboard.appendChild(column);
+    columns.push(column);
+  }
+  columns.forEach(setupColumnScroll);
+
+  const cards = new Map(
+    [...document.querySelectorAll(".section[data-card-id]")]
+      .map(card => [card.dataset.cardId, card])
+  );
+  const arrangement = dashboardLayout?.layouts?.[String(count)] ||
+    fallback.layouts[String(count)];
+  arrangement.forEach((cardIds, columnIndex) => {
+    cardIds.forEach(cardId => {
+      const card = cards.get(cardId);
+      if (card) columns[columnIndex].appendChild(card);
+    });
+  });
+  columns.slice(count).forEach(column => column.remove());
+  dashboard.dataset.columns = String(count);
+  updateColumnButtons();
+  setCardsDraggable();
+}
+
+function captureActiveArrangement() {
+  return layoutColumns().map(column =>
+    [...column.querySelectorAll(":scope > .section[data-card-id]")]
+      .map(card => card.dataset.cardId)
+  );
+}
+
+function setCardsDraggable() {
+  document.querySelectorAll(".section[data-card-id]").forEach(card => {
+    card.draggable = false;
+    card.setAttribute("aria-grabbed", "false");
+  });
+}
+
+function persistDashboardLayout() {
+  const payload = JSON.stringify(dashboardLayout);
+  const revision = ++layoutRevision;
+  setLayoutStatus("Saving…", "saving");
+  layoutSaveQueue = layoutSaveQueue.catch(() => {}).then(async () => {
+    try {
+      const normalized = await invoke("save_dashboard_layout", { layoutJson: payload });
+      if (revision === layoutRevision) {
+        dashboardLayout = JSON.parse(normalized);
+        updateColumnButtons();
+        setLayoutStatus("Saved", "saved");
+      }
+    } catch (error) {
+      console.error("layout save error:", error);
+      if (revision === layoutRevision) {
+        setLayoutStatus("Save failed — changes kept for this session", "error");
+      }
+    }
+  });
+  return layoutSaveQueue;
+}
+
+function setLayoutEditing(enabled) {
+  layoutEditing = enabled;
+  document.body.classList.toggle("layout-editing", enabled);
+  setCardsDraggable();
+  if (latestData) update(latestData);
+  if (!enabled && document.getElementById("layout-status").dataset.state !== "error") {
+    setLayoutStatus("");
+  }
+}
+
+function insertionPosition(column, pointerY) {
+  const cards = [...column.querySelectorAll(":scope > .section[data-card-id]")]
+    .filter(card => card !== draggedCard);
+  const before = findInsertionTarget(cards, pointerY);
+  return {
+    before,
+    index: before ? cards.indexOf(before) : cards.length,
+  };
+}
+
+function clearDragTarget() {
+  dragPlaceholder?.remove();
+  layoutColumns().forEach(column => column.classList.remove("drop-target"));
+}
+
+function finishPointerDrag(commit) {
+  if (!draggedCard) return;
+  const card = draggedCard;
+  const pointerId = dragPointerId;
+  const layoutKey = String(dashboardLayout.column_count);
+  const moved = commit && dragTargetColumn !== null && dragTargetIndex !== null
+    ? moveCardInColumns(
+      dashboardLayout.layouts[layoutKey],
+      card.dataset.cardId,
+      dragTargetColumn,
+      dragTargetIndex,
+    )
+    : null;
+
+  card.classList.remove("dragging");
+  card.setAttribute("aria-grabbed", "false");
+  clearDragTarget();
+  draggedCard = null;
+  dragPlaceholder = null;
+  dragPointerId = null;
+  dragTargetColumn = null;
+  dragTargetIndex = null;
+  if (pointerId !== null && card.hasPointerCapture?.(pointerId)) {
+    card.releasePointerCapture(pointerId);
+  }
+
+  if (moved) {
+    dashboardLayout.layouts[layoutKey] = moved;
+    applyDashboardLayout();
+    persistDashboardLayout();
+  } else {
+    applyDashboardLayout();
+  }
+}
+
+function installLayoutInteractions() {
+  const dashboard = document.querySelector(".dashboard");
+
+  // Layout commands now arrive from the app menu (Tauri "layout-menu" event)
+  // instead of the removed in-window toolbar buttons.
+  const onMenuCommand = async (kind) => {
+    if (kind === "edit") {
+      setLayoutEditing(true);
+    } else if (kind === "done") {
+      await layoutSaveQueue;
+      setLayoutEditing(false);
+    } else if (kind === "reset") {
+      const revision = ++layoutRevision;
+      setLayoutStatus("Resetting…", "saving");
+      layoutSaveQueue = layoutSaveQueue.catch(() => {}).then(async () => {
+        try {
+          const reset = JSON.parse(await invoke("reset_dashboard_layout"));
+          if (revision === layoutRevision) {
+            dashboardLayout = reset;
+            applyDashboardLayout();
+            if (latestData) update(latestData);
+            setLayoutStatus("Default layout restored", "saved");
+          }
+        } catch (error) {
+          console.error("layout reset error:", error);
+          if (revision === layoutRevision) {
+            setLayoutStatus("Reset failed — current layout unchanged", "error");
+          }
+        }
+      });
+      await layoutSaveQueue;
+    } else if (kind.startsWith("columns:")) {
+      const count = Number(kind.split(":")[1]);
+      if (count === dashboardLayout.column_count) return;
+      dashboardLayout.layouts[String(dashboardLayout.column_count)] =
+        captureActiveArrangement();
+      dashboardLayout.column_count = count;
+      applyDashboardLayout();
+      if (latestData) update(latestData);
+      persistDashboardLayout();
+    }
+  };
+  registerLayoutMenuListener(window, onMenuCommand);
+
+  dashboard.addEventListener("pointerdown", event => {
+    if (!layoutEditing || event.button !== 0 || draggedCard) return;
+    const card = event.target.closest(".section[data-card-id]");
+    if (!card) return;
+    event.preventDefault();
+    draggedCard = card;
+    dragPointerId = event.pointerId;
+    dragPlaceholder = document.createElement("div");
+    dragPlaceholder.className = "layout-drop-placeholder";
+    dragPlaceholder.setAttribute("aria-hidden", "true");
+    dragPlaceholder.style.height = `${card.getBoundingClientRect().height}px`;
+    card.setAttribute("aria-grabbed", "true");
+    card.classList.add("dragging");
+    card.setPointerCapture?.(event.pointerId);
+  });
+  window.addEventListener("pointermove", event => {
+    if (!layoutEditing || !draggedCard || event.pointerId !== dragPointerId) return;
+    event.preventDefault();
+    const column = findDropColumn(document, event.clientX, event.clientY);
+    if (!column || !dashboard.contains(column)) {
+      clearDragTarget();
+      dragTargetColumn = null;
+      dragTargetIndex = null;
+      return;
+    }
+    const columns = layoutColumns();
+    columns.forEach(item => item.classList.toggle("drop-target", item === column));
+    const position = insertionPosition(column, event.clientY);
+    dragTargetColumn = columns.indexOf(column);
+    dragTargetIndex = position.index;
+    column.insertBefore(dragPlaceholder, position.before);
+  });
+  window.addEventListener("pointerup", event => {
+    if (!draggedCard || event.pointerId !== dragPointerId) return;
+    event.preventDefault();
+    finishPointerDrag(true);
+  });
+  window.addEventListener("pointercancel", event => {
+    if (!draggedCard || event.pointerId !== dragPointerId) return;
+    finishPointerDrag(false);
+  });
+  window.addEventListener("blur", () => finishPointerDrag(false));
+}
+
+async function loadDashboardLayout() {
+  try {
+    dashboardLayout = JSON.parse(await invoke("get_dashboard_layout"));
+  } catch (error) {
+    console.error("layout load error:", error);
+    dashboardLayout = fallbackDashboardLayout();
+    setLayoutStatus("Using default layout — saved layout unavailable", "error");
+  }
+  applyDashboardLayout();
+}
+
 async function refresh() {
   await updateWindowTitle();
   try {
@@ -436,7 +722,23 @@ async function refresh() {
   }
 }
 
+function updateOptionalCard(element, html, label, heading = "") {
+  if (html) {
+    element.classList.remove("layout-unavailable");
+    element.innerHTML = `${heading}${html}`;
+    element.style.display = "block";
+  } else if (layoutEditing) {
+    element.classList.add("layout-unavailable");
+    element.innerHTML = `<h3>${escapeHTML(label)}</h3><div class="dim">Not available</div>`;
+    element.style.display = "block";
+  } else {
+    element.classList.remove("layout-unavailable");
+    element.style.display = "none";
+  }
+}
+
 function update(data) {
+  latestData = data;
   const hw = data.hardware_static || {};
   const status = data.hardware_status || {};
   const live = data.system_live || {};
@@ -446,23 +748,19 @@ function update(data) {
 
   const gpuEl = document.getElementById("gpu");
   const gpuHtml = renderGPU(hw, status);
-  gpuEl.innerHTML = gpuHtml;
-  gpuEl.style.display = gpuHtml ? "block" : "none";
+  updateOptionalCard(gpuEl, gpuHtml, "GPU");
 
   const diskEl = document.getElementById("disks");
   const diskHtml = renderDisks(hw);
-  diskEl.innerHTML = diskHtml;
-  diskEl.style.display = diskHtml ? "block" : "none";
+  updateOptionalCard(diskEl, diskHtml, "Disks");
 
   const batEl = document.getElementById("battery");
   const batHtml = renderBattery(status);
-  batEl.innerHTML = batHtml;
-  batEl.style.display = batHtml ? "block" : "none";
+  updateOptionalCard(batEl, batHtml, "Battery");
 
   const fanEl = document.getElementById("fans");
   const fanHtml = renderFans(status);
-  fanEl.innerHTML = fanHtml;
-  fanEl.style.display = fanHtml ? "block" : "none";
+  updateOptionalCard(fanEl, fanHtml, "Fans");
 
   document.getElementById("codex").innerHTML = renderCodex(data.codex);
   document.getElementById("glm").innerHTML = renderGlm(data.glm_coding_plan);
@@ -474,9 +772,14 @@ function update(data) {
 
   const portsEl = document.getElementById("ports");
   const portsHtml = renderPorts(live);
-  portsEl.innerHTML = portsHtml;
-  portsEl.style.display = portsHtml ? "block" : "none";
+  updateOptionalCard(portsEl, portsHtml, "Ports", "<h2>Ports</h2>");
 }
 
-refresh();
-setInterval(refresh, REFRESH_MS);
+async function initialize() {
+  await loadDashboardLayout();
+  installLayoutInteractions();
+  await refresh();
+  setInterval(refresh, REFRESH_MS);
+}
+
+initialize();

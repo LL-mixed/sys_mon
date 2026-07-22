@@ -1,6 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <nlohmann/json.hpp>
 
 extern "C" {
@@ -83,4 +85,42 @@ TEST_CASE("C API individual collection", "[c_api]") {
     std::free(json_sys);
 
     sys_mon_destroy(ctx);
+}
+
+TEST_CASE("C API dashboard layout uses shared persisted config", "[c_api][layout]") {
+    const auto stamp =
+        std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto config_home = std::filesystem::temp_directory_path() /
+        ("sys-mon-c-api-layout-" + std::to_string(stamp));
+    const char* previous = std::getenv("XDG_CONFIG_HOME");
+    const std::string previous_value = previous == nullptr ? "" : previous;
+    REQUIRE(setenv("XDG_CONFIG_HOME", config_home.c_str(), 1) == 0);
+
+    char* initial = sys_mon_get_dashboard_layout_json();
+    REQUIRE(initial != nullptr);
+    auto layout = nlohmann::json::parse(initial);
+    std::free(initial);
+    REQUIRE(layout["column_count"] == 2);
+
+    layout["column_count"] = 3;
+    const std::string body = layout.dump();
+    REQUIRE(sys_mon_save_dashboard_layout_json(body.c_str()) == 0);
+    char* saved = sys_mon_get_dashboard_layout_json();
+    REQUIRE(saved != nullptr);
+    REQUIRE(nlohmann::json::parse(saved)["column_count"] == 3);
+    std::free(saved);
+
+    REQUIRE(sys_mon_reset_dashboard_layout() == 0);
+    char* reset = sys_mon_get_dashboard_layout_json();
+    REQUIRE(reset != nullptr);
+    REQUIRE(nlohmann::json::parse(reset)["column_count"] == 2);
+    std::free(reset);
+    REQUIRE(sys_mon_save_dashboard_layout_json(nullptr) == -1);
+
+    if (previous == nullptr) {
+        unsetenv("XDG_CONFIG_HOME");
+    } else {
+        setenv("XDG_CONFIG_HOME", previous_value.c_str(), 1);
+    }
+    std::filesystem::remove_all(config_home);
 }

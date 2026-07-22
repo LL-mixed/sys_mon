@@ -1,4 +1,5 @@
 #include "sys_mon/sys_mon.h"
+#include "sys_mon/dashboard_layout.hpp"
 #include "sys_mon/monitor.hpp"
 #include "platform/platform_collector.hpp"
 #include "sys_mon/json_serialize.hpp"
@@ -320,6 +321,44 @@ char* sys_mon_get_system_live_json(sys_mon_ctx* ctx) {
     if (!ctx) return nullptr;
     std::string json = sys_mon::toJson(ctx->monitor.systemLive()).dump();
     return strdup(json.c_str());
+}
+
+char* sys_mon_get_dashboard_layout_json(void) {
+    try {
+        tl_last_error.clear();
+        const auto config = sys_mon::loadDashboardLayout();
+        return strdup(sys_mon::dashboardLayoutToJson(config).c_str());
+    } catch (const std::exception& error) {
+        tl_last_error = error.what();
+        return nullptr;
+    }
+}
+
+int sys_mon_save_dashboard_layout_json(const char* json) {
+    if (json == nullptr) {
+        tl_last_error = "dashboard layout JSON is required";
+        return -1;
+    }
+    try {
+        tl_last_error.clear();
+        const auto config = sys_mon::parseDashboardLayoutJson(json);
+        sys_mon::saveDashboardLayout(config);
+        return 0;
+    } catch (const std::exception& error) {
+        tl_last_error = error.what();
+        return 1;
+    }
+}
+
+int sys_mon_reset_dashboard_layout(void) {
+    try {
+        tl_last_error.clear();
+        sys_mon::resetDashboardLayout();
+        return 0;
+    } catch (const std::exception& error) {
+        tl_last_error = error.what();
+        return 1;
+    }
 }
 
 const char* sys_mon_last_error(void) {

@@ -1,0 +1,44 @@
+#pragma once
+
+#include <cstddef>
+#include <filesystem>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace sys_mon {
+
+using DashboardColumns = std::vector<std::vector<std::string>>;
+
+struct DashboardLayoutConfig {
+    int version = 1;
+    int column_count = 2;
+    std::map<int, DashboardColumns> layouts;
+};
+
+const std::vector<std::string>& dashboardCardIds();
+DashboardLayoutConfig defaultDashboardLayout();
+DashboardLayoutConfig normalizeDashboardLayout(
+    const DashboardLayoutConfig& config);
+
+DashboardLayoutConfig parseDashboardLayoutJson(const std::string& body);
+std::string dashboardLayoutToJson(const DashboardLayoutConfig& config,
+                                  int indent = 2);
+
+std::filesystem::path defaultDashboardLayoutPath();
+DashboardLayoutConfig loadDashboardLayout(
+    std::optional<std::filesystem::path> path = std::nullopt);
+void saveDashboardLayout(
+    const DashboardLayoutConfig& config,
+    std::optional<std::filesystem::path> path = std::nullopt);
+void resetDashboardLayout(
+    std::optional<std::filesystem::path> path = std::nullopt);
+
+void setDashboardColumnCount(DashboardLayoutConfig& config, int column_count);
+void moveDashboardCard(DashboardLayoutConfig& config,
+                       const std::string& card_id,
+                       std::size_t target_column,
+                       std::size_t target_index);
+
+}  // namespace sys_mon

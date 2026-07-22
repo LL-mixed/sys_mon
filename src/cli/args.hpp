@@ -1,12 +1,13 @@
 #pragma once
-#include <string>
 #include <cstdint>
 #include <stdexcept>
+#include <string>
 
 namespace sys_mon::cli {
 
 enum class Mode { Snapshot, Json, Watch, Gui };
-enum class Category { All, Hardware, System, Glm, Kimi };
+enum class Category { All, Hardware, System, Glm, Kimi, Layout };
+enum class LayoutAction { Show, Columns, Move, Reset };
 
 struct Args {
     Mode     mode       = Mode::Snapshot;
@@ -15,6 +16,11 @@ struct Args {
     int      interval   = 1;
     bool     list_ports = false;
     bool     help       = false;
+    LayoutAction layout_action = LayoutAction::Show;
+    int      layout_columns = 0;
+    std::string layout_card;
+    int      layout_column = 0;
+    int      layout_index = 0;
 };
 
 struct ParseError : std::runtime_error {

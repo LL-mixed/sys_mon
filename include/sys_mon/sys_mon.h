@@ -20,6 +20,10 @@ char*       sys_mon_get_static_json(sys_mon_ctx* ctx);
 char*       sys_mon_get_hw_status_json(sys_mon_ctx* ctx);
 char*       sys_mon_get_system_live_json(sys_mon_ctx* ctx);
 
+char* sys_mon_get_dashboard_layout_json(void);
+int   sys_mon_save_dashboard_layout_json(const char* json);
+int   sys_mon_reset_dashboard_layout(void);
+
 const char* sys_mon_last_error(void);
 
 #ifdef __cplusplus

@@ -139,3 +139,52 @@ TEST_CASE("gui flag sets gui mode", "[cli_args]") {
     auto args = parseArgs(2, argv);
     REQUIRE(args.mode == Mode::Gui);
 }
+
+TEST_CASE("layout defaults to show", "[cli_args][layout]") {
+    char prog[] = "sys_mon";
+    char layout[] = "layout";
+    char* argv[] = {prog, layout, nullptr};
+    const auto args = parseArgs(2, argv);
+    REQUIRE(args.category == Category::Layout);
+    REQUIRE(args.layout_action == LayoutAction::Show);
+}
+
+TEST_CASE("layout columns accepts two or three", "[cli_args][layout]") {
+    char prog[] = "sys_mon";
+    char layout[] = "layout";
+    char columns[] = "columns";
+    char count[] = "3";
+    char* argv[] = {prog, layout, columns, count, nullptr};
+    const auto args = parseArgs(4, argv);
+    REQUIRE(args.layout_action == LayoutAction::Columns);
+    REQUIRE(args.layout_columns == 3);
+}
+
+TEST_CASE("layout move parses one-based destination", "[cli_args][layout]") {
+    char prog[] = "sys_mon";
+    char layout[] = "layout";
+    char move[] = "move";
+    char card[] = "kimi";
+    char column[] = "--column";
+    char column_value[] = "2";
+    char index[] = "--index";
+    char index_value[] = "1";
+    char json[] = "--json";
+    char* argv[] = {prog, layout, move, card, column, column_value,
+                    index, index_value, json, nullptr};
+    const auto args = parseArgs(9, argv);
+    REQUIRE(args.layout_action == LayoutAction::Move);
+    REQUIRE(args.layout_card == "kimi");
+    REQUIRE(args.layout_column == 2);
+    REQUIRE(args.layout_index == 1);
+    REQUIRE(args.mode == Mode::Json);
+}
+
+TEST_CASE("layout rejects invalid column count", "[cli_args][layout]") {
+    char prog[] = "sys_mon";
+    char layout[] = "layout";
+    char columns[] = "columns";
+    char count[] = "4";
+    char* argv[] = {prog, layout, columns, count, nullptr};
+    REQUIRE_THROWS_AS(parseArgs(4, argv), ParseError);
+}

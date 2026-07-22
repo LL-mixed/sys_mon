@@ -6,6 +6,7 @@ add_executable(sys_mon_tests
     unit/test_kimi_usage.cpp
     unit/test_c_api.cpp
     unit/test_cli_args.cpp
+    unit/test_dashboard_layout.cpp
     ${PROJECT_SOURCE_DIR}/src/cli/args.cpp
 )
 
