@@ -10,6 +10,7 @@
 #include "snapshot_store.hpp"
 #include "usage_snapshot.hpp"
 #include "glm_usage.hpp"
+#include "kimi_usage.hpp"
 #include <nlohmann/json.hpp>
 #include <chrono>
 #include <cstring>
@@ -114,6 +115,39 @@ GlmUsage toGlmUsage(const glm_usage::StoreSnapshot& store_state) {
     return out;
 }
 
+KimiFetchState toSysMonState(kimi_usage::FetchState state) {
+    switch (state) {
+        case kimi_usage::FetchState::kIdle:       return KimiFetchState::Idle;
+        case kimi_usage::FetchState::kRefreshing: return KimiFetchState::Refreshing;
+        case kimi_usage::FetchState::kSuccess:    return KimiFetchState::Success;
+        case kimi_usage::FetchState::kFailed:     return KimiFetchState::Failed;
+    }
+    return KimiFetchState::Idle;
+}
+
+KimiUsage toKimiUsage(const kimi_usage::StoreSnapshot& store_state) {
+    KimiUsage out;
+    out.fetch_state = toSysMonState(store_state.state);
+    out.last_error = store_state.last_error;
+    if (!store_state.usage.has_value()) {
+        return out;
+    }
+
+    const auto& usage = *store_state.usage;
+    out.available = true;
+    out.weekly_used_percent = usage.weekly_used_percent;
+    out.weekly_reset_date = usage.weekly_reset_at;
+    out.five_hour_used_percent = usage.five_hour_used_percent;
+    out.five_hour_reset_date = usage.five_hour_reset_at;
+    out.extra_used_cents = usage.extra_used_cents;
+    out.monthly_limit_cents = usage.monthly_limit_cents;
+    out.balance_cents = usage.balance_cents;
+    if (!usage.currency.empty()) {
+        out.currency = usage.currency;
+    }
+    return out;
+}
+
 } // namespace
 
 struct Monitor::Impl {
@@ -123,6 +157,7 @@ struct Monitor::Impl {
     SystemLive system_live;
     CodexUsage codex;
     GlmUsage glm;
+    KimiUsage kimi;
     bool static_cached = false;
     std::string last_error;
 
@@ -136,6 +171,7 @@ struct Monitor::Impl {
     codex_usage::SnapshotStore codex_store;
     std::unique_ptr<codex_usage::RefreshScheduler> codex_scheduler;
     glm_usage::Monitor glm_monitor;
+    kimi_usage::Monitor kimi_monitor;
 };
 
 Monitor::Monitor() : impl_(std::make_unique<Impl>()) {
@@ -148,10 +184,12 @@ Monitor::Monitor() : impl_(std::make_unique<Impl>()) {
         std::chrono::minutes(5));
     impl_->codex_scheduler->start();
     impl_->glm_monitor.start();
+    impl_->kimi_monitor.start();
 }
 
 Monitor::~Monitor() {
     if (impl_) {
+        impl_->kimi_monitor.stop();
         impl_->glm_monitor.stop();
     }
     if (impl_ && impl_->codex_scheduler) {
@@ -201,6 +239,7 @@ bool Monitor::collectAll() {
     // Refresh the codex snapshot from the background store (non-blocking copy).
     impl_->codex = toCodexUsage(impl_->codex_store.snapshot());
     impl_->glm = toGlmUsage(impl_->glm_monitor.snapshot());
+    impl_->kimi = toKimiUsage(impl_->kimi_monitor.snapshot());
     return ok;
 }
 
@@ -211,6 +250,7 @@ std::string Monitor::toJson() const {
     combined["system_live"] = sys_mon::toJson(impl_->system_live);
     combined["codex"] = sys_mon::toJson(impl_->codex);
     combined["glm_coding_plan"] = sys_mon::toJson(impl_->glm);
+    combined["kimi_coding"] = sys_mon::toJson(impl_->kimi);
     return combined.dump(2);
 }
 
@@ -219,6 +259,7 @@ HardwareStatus Monitor::hwStatus() const { return impl_->hw_status; }
 SystemLive     Monitor::systemLive() const { return impl_->system_live; }
 CodexUsage     Monitor::codexUsage() const { return impl_->codex; }
 GlmUsage       Monitor::glmUsage() const { return impl_->glm; }
+KimiUsage      Monitor::kimiUsage() const { return impl_->kimi; }
 std::string    Monitor::lastError() const { return impl_->last_error; }
 
 } // namespace sys_mon

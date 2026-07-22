@@ -168,3 +168,21 @@ struct GlmUsage {
     GlmFetchState                  fetch_state = GlmFetchState::Idle;
     std::string                    last_error;
 };
+
+// === Kimi Coding usage (refreshed on a slow cadence) ===
+
+enum class KimiFetchState { Idle, Refreshing, Success, Failed };
+
+struct KimiUsage {
+    bool                         available = false;
+    double                       weekly_used_percent = 0.0;
+    std::optional<std::time_t>   weekly_reset_date;
+    std::optional<double>        five_hour_used_percent;
+    std::optional<std::time_t>   five_hour_reset_date;
+    std::optional<std::int64_t>  extra_used_cents;
+    std::optional<std::int64_t>  monthly_limit_cents;
+    std::optional<std::int64_t>  balance_cents;
+    std::optional<std::string>   currency;
+    KimiFetchState               fetch_state = KimiFetchState::Idle;
+    std::string                  last_error;
+};

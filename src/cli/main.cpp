@@ -4,6 +4,7 @@
 #include "sys_mon/json_serialize.hpp"
 #include "platform/platform_collector.hpp"
 #include "glm_usage.hpp"
+#include "kimi_usage.hpp"
 #include <nlohmann/json.hpp>
 #include <iostream>
 #include <iomanip>
@@ -230,6 +231,77 @@ static int printGlmUsage(bool json_output) {
     }
 }
 
+static KimiUsage toKimiUsage(const kimi_usage::UsageSnapshot& usage) {
+    KimiUsage out;
+    out.available = true;
+    out.weekly_used_percent = usage.weekly_used_percent;
+    out.weekly_reset_date = usage.weekly_reset_at;
+    out.five_hour_used_percent = usage.five_hour_used_percent;
+    out.five_hour_reset_date = usage.five_hour_reset_at;
+    out.extra_used_cents = usage.extra_used_cents;
+    out.monthly_limit_cents = usage.monthly_limit_cents;
+    out.balance_cents = usage.balance_cents;
+    if (!usage.currency.empty()) out.currency = usage.currency;
+    out.fetch_state = KimiFetchState::Success;
+    return out;
+}
+
+static std::string formatMoney(std::int64_t cents,
+                               const std::optional<std::string>& currency) {
+    std::string symbol = currency.value_or("");
+    if (symbol == "CNY") symbol = "¥";
+    else if (symbol == "USD") symbol = "$";
+    else if (symbol == "EUR") symbol = "€";
+    else if (!symbol.empty()) symbol += " ";
+    std::ostringstream output;
+    output << symbol << std::fixed << std::setprecision(2)
+           << static_cast<double>(cents) / 100.0;
+    return output.str();
+}
+
+static int printKimiUsage(bool json_output) {
+    try {
+        kimi_usage::Client client;
+        const KimiUsage kimi = toKimiUsage(client.fetch());
+        if (json_output) {
+            nlohmann::json output;
+            output["kimi_coding"] = toJson(kimi);
+            std::cout << output.dump(2) << "\n";
+            return 0;
+        }
+
+        std::cout << "=== Kimi-Coding ===\n\n";
+        std::cout << "Weekly Used: " << std::fixed << std::setprecision(1)
+                  << kimi.weekly_used_percent << "%\n";
+        if (kimi.weekly_reset_date.has_value()) {
+            std::cout << "Weekly Reset: " << formatLocalTime(*kimi.weekly_reset_date) << "\n";
+        }
+        if (kimi.five_hour_used_percent.has_value()) {
+            std::cout << "5H Used:     " << std::fixed << std::setprecision(1)
+                      << *kimi.five_hour_used_percent << "%\n";
+        }
+        if (kimi.five_hour_reset_date.has_value()) {
+            std::cout << "5H Reset:    " << formatLocalTime(*kimi.five_hour_reset_date) << "\n";
+        }
+        if (kimi.extra_used_cents.has_value()) {
+            std::cout << "Month Used:  "
+                      << formatMoney(*kimi.extra_used_cents, kimi.currency) << "\n";
+        }
+        if (kimi.monthly_limit_cents.has_value()) {
+            std::cout << "Month Limit: "
+                      << formatMoney(*kimi.monthly_limit_cents, kimi.currency) << "\n";
+        }
+        if (kimi.balance_cents.has_value()) {
+            std::cout << "Balance:     "
+                      << formatMoney(*kimi.balance_cents, kimi.currency) << "\n";
+        }
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "Error: " << error.what() << "\n";
+        return 1;
+    }
+}
+
 static void printUsage(const char* prog) {
     std::cout << "Usage: " << prog << " [OPTIONS] [CATEGORY]" << "\n"
               << "\n"
@@ -239,6 +311,7 @@ static void printUsage(const char* prog) {
               << "  hardware        Show hardware info and status only" << "\n"
               << "  system          Show system live status only" << "\n"
               << "  glm             Query GLM Coding Plan usage synchronously" << "\n"
+              << "  kimi            Query Kimi Coding usage synchronously" << "\n"
               << "\n"
               << "Options:" << "\n"
               << "  --json          Output in JSON format" << "\n"
@@ -257,6 +330,7 @@ static void printUsage(const char* prog) {
               << "  sys_mon hardware        Hardware info only" << "\n"
               << "  sys_mon system --json   System status as JSON" << "\n"
               << "  sys_mon glm --json      GLM Coding Plan usage as JSON" << "\n"
+              << "  sys_mon kimi --json     Kimi Coding usage as JSON" << "\n"
               << "  sys_mon --list-ports    Quick port listing" << "\n";
 }
 
@@ -319,6 +393,9 @@ int main(int argc, char* argv[]) {
     if (args.category == Category::Glm) {
         return printGlmUsage(args.mode == Mode::Json);
     }
+    if (args.category == Category::Kimi) {
+        return printKimiUsage(args.mode == Mode::Json);
+    }
 
     Monitor monitor;
     bool ok = true;
@@ -349,6 +426,7 @@ int main(int argc, char* argv[]) {
             ok = monitor.collectSystemLive();
             break;
         case Category::Glm:
+        case Category::Kimi:
             break;
     }
 
@@ -370,6 +448,7 @@ int main(int argc, char* argv[]) {
                 json = toJson(monitor.systemLive()).dump(2);
                 break;
             case Category::Glm:
+            case Category::Kimi:
                 break;
         }
         std::cout << json << "\n";

@@ -64,6 +64,16 @@ TEST_CASE("glm subcommand", "[cli_args][glm]") {
     REQUIRE(args.mode == Mode::Json);
 }
 
+TEST_CASE("kimi subcommand", "[cli_args][kimi]") {
+    char prog[] = "sys_mon";
+    char sub[] = "kimi";
+    char flag[] = "--json";
+    char* argv[] = {prog, sub, flag, nullptr};
+    auto args = parseArgs(3, argv);
+    REQUIRE(args.category == Category::Kimi);
+    REQUIRE(args.mode == Mode::Json);
+}
+
 TEST_CASE("top flag sets top_n", "[cli_args]") {
     char prog[] = "sys_mon";
     char f1[] = "--top";

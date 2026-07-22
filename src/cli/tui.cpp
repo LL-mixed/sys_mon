@@ -7,6 +7,7 @@
 #include "snapshot_source.hpp"
 #include "snapshot_store.hpp"
 #include "glm_usage.hpp"
+#include "kimi_usage.hpp"
 #include <ftxui/component/component.hpp>
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/dom/elements.hpp>
@@ -457,11 +458,116 @@ Element renderGlm(const GlmUsage& glm) {
     return window(text(" GLM-Coding-Plan "), vbox(lines));
 }
 
+KimiUsage toKimiUsage(const kimi_usage::StoreSnapshot& store_state) {
+    KimiUsage out;
+    switch (store_state.state) {
+        case kimi_usage::FetchState::kIdle:       out.fetch_state = KimiFetchState::Idle; break;
+        case kimi_usage::FetchState::kRefreshing: out.fetch_state = KimiFetchState::Refreshing; break;
+        case kimi_usage::FetchState::kSuccess:    out.fetch_state = KimiFetchState::Success; break;
+        case kimi_usage::FetchState::kFailed:     out.fetch_state = KimiFetchState::Failed; break;
+    }
+    out.last_error = store_state.last_error;
+    if (!store_state.usage.has_value()) return out;
+
+    const auto& usage = *store_state.usage;
+    out.available = true;
+    out.weekly_used_percent = usage.weekly_used_percent;
+    out.weekly_reset_date = usage.weekly_reset_at;
+    out.five_hour_used_percent = usage.five_hour_used_percent;
+    out.five_hour_reset_date = usage.five_hour_reset_at;
+    out.extra_used_cents = usage.extra_used_cents;
+    out.monthly_limit_cents = usage.monthly_limit_cents;
+    out.balance_cents = usage.balance_cents;
+    if (!usage.currency.empty()) out.currency = usage.currency;
+    return out;
+}
+
+std::string formatKimiMoney(std::int64_t cents,
+                            const std::optional<std::string>& currency) {
+    std::string symbol = currency.value_or("");
+    if (symbol == "CNY") symbol = "¥";
+    else if (symbol == "USD") symbol = "$";
+    else if (symbol == "EUR") symbol = "€";
+    else if (!symbol.empty()) symbol += " ";
+    return symbol + formatFloat(static_cast<double>(cents) / 100.0, 2);
+}
+
+Element renderKimi(const KimiUsage& kimi) {
+    using TP = std::chrono::system_clock::time_point;
+    Elements lines;
+
+    std::string state_label;
+    Color state_color = Color::GrayLight;
+    switch (kimi.fetch_state) {
+        case KimiFetchState::Idle:       state_label = "idle"; break;
+        case KimiFetchState::Refreshing: state_label = "…"; state_color = Color::Yellow; break;
+        case KimiFetchState::Success:    state_label = "ok"; state_color = Color::Green; break;
+        case KimiFetchState::Failed:     state_label = "err"; state_color = Color::Red; break;
+    }
+    lines.push_back(hbox({
+        text("Kimi Coding") | bold,
+        filler(),
+        text(state_label) | color(state_color) | dim,
+    }));
+
+    if (!kimi.available) {
+        const std::string reason = kimi.last_error.empty()
+            ? (kimi.fetch_state == KimiFetchState::Refreshing ? "fetching…" : "unavailable")
+            : truncate(kimi.last_error, 38);
+        lines.push_back(text(reason) | dim);
+        return window(text(" Kimi-Coding "), vbox(lines));
+    }
+
+    const auto usageRow = [&](const std::string& label, double percent) {
+        const double pct = std::clamp(percent, 0.0, 100.0);
+        const Color usage_color = pct >= 75.0 ? Color::Red
+            : pct >= 50.0 ? Color::Yellow : Color::Green;
+        return hbox({
+            text(label) | dim,
+            gauge(static_cast<float>(pct / 100.0)) | color(usage_color) | flex,
+            text(" " + formatFloat(pct) + "%") | color(usage_color),
+        });
+    };
+    lines.push_back(usageRow("Weekly ", kimi.weekly_used_percent));
+    if (kimi.five_hour_used_percent.has_value()) {
+        lines.push_back(usageRow("5H     ", *kimi.five_hour_used_percent));
+    }
+
+    Elements resets;
+    if (kimi.weekly_reset_date.has_value()) {
+        const TP reset = std::chrono::system_clock::from_time_t(*kimi.weekly_reset_date);
+        resets.push_back(text("W " + codex_usage::dashboard_common::format_in_duration(reset)) | dim);
+    }
+    if (kimi.five_hour_reset_date.has_value()) {
+        const TP reset = std::chrono::system_clock::from_time_t(*kimi.five_hour_reset_date);
+        if (!resets.empty()) resets.push_back(filler());
+        resets.push_back(text("5H " + codex_usage::dashboard_common::format_in_duration(reset)) | dim);
+    }
+    if (!resets.empty()) lines.push_back(hbox(resets));
+
+    Elements money;
+    if (kimi.extra_used_cents.has_value()) {
+        money.push_back(text("Month " + formatKimiMoney(*kimi.extra_used_cents, kimi.currency)) | bold);
+    }
+    if (kimi.monthly_limit_cents.has_value()) {
+        money.push_back(text(" / " + formatKimiMoney(*kimi.monthly_limit_cents, kimi.currency)) | dim);
+    }
+    if (kimi.balance_cents.has_value()) {
+        money.push_back(filler());
+        money.push_back(text("Bal " + formatKimiMoney(*kimi.balance_cents, kimi.currency))
+                            | color(Color::CyanLight));
+    }
+    if (!money.empty()) lines.push_back(hbox(money));
+
+    return window(text(" Kimi-Coding "), vbox(lines));
+}
+
 Element renderLeftColumn(const HardwareStatic& hw_static,
                          const HardwareStatus& hw_status,
                          const SystemLive& system_live,
                          const CodexUsage& codex,
-                         const GlmUsage& glm) {
+                         const GlmUsage& glm,
+                         const KimiUsage& kimi) {
     Elements boxes;
     boxes.push_back(renderCPU(hw_static, hw_status, system_live));
     boxes.push_back(renderMemory(hw_static, system_live));
@@ -481,6 +587,7 @@ Element renderLeftColumn(const HardwareStatic& hw_static,
     // filling the bottom-left blank area.
     boxes.push_back(renderCodex(codex));
     boxes.push_back(renderGlm(glm));
+    boxes.push_back(renderKimi(kimi));
     return vbox(boxes);
 }
 
@@ -622,6 +729,10 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
     glm_monitor.set_change_callback([&]() { screen.PostEvent(Event::Custom); });
     glm_monitor.start();
 
+    kimi_usage::Monitor kimi_monitor;
+    kimi_monitor.set_change_callback([&]() { screen.PostEvent(Event::Custom); });
+    kimi_monitor.start();
+
     std::atomic<bool> running{true};
     std::mutex data_mutex;
     std::thread refresh_thread([&]() {
@@ -644,6 +755,7 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
         SystemLive live_snapshot;
         CodexUsage codex_snapshot;
         GlmUsage glm_snapshot;
+        KimiUsage kimi_snapshot;
         {
             std::lock_guard<std::mutex> lock(data_mutex);
             status_snapshot = hw_status;
@@ -653,6 +765,7 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
         // render thread and cheap enough for a redraw.
         codex_snapshot = toCodexUsage(codex_store.snapshot());
         glm_snapshot = toGlmUsage(glm_monitor.snapshot());
+        kimi_snapshot = toKimiUsage(kimi_monitor.snapshot());
         auto title_bar = hbox({
             text(" sys_mon ") | bold | inverted,
             text(" System Monitor ") | inverted | flex,
@@ -660,7 +773,8 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
         });
 
         auto left = renderLeftColumn(
-            hw_static, status_snapshot, live_snapshot, codex_snapshot, glm_snapshot);
+            hw_static, status_snapshot, live_snapshot, codex_snapshot, glm_snapshot,
+            kimi_snapshot);
         auto right = renderRightColumn(live_snapshot);
 
         auto content = hbox({
@@ -686,6 +800,7 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
     screen.Loop(component);
 
     running = false;
+    kimi_monitor.stop();
     glm_monitor.stop();
     codex_scheduler.stop();
     if (refresh_thread.joinable()) {

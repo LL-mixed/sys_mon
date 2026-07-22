@@ -261,4 +261,35 @@ nlohmann::json toJson(const GlmUsage& glm) {
     return j;
 }
 
+static const char* kimiStateLabel(KimiFetchState state) {
+    switch (state) {
+        case KimiFetchState::Idle:       return "idle";
+        case KimiFetchState::Refreshing: return "refreshing";
+        case KimiFetchState::Success:    return "success";
+        case KimiFetchState::Failed:     return "failed";
+    }
+    return "idle";
+}
+
+nlohmann::json toJson(const KimiUsage& kimi) {
+    nlohmann::json j;
+    j["available"] = kimi.available;
+    j["weekly_used_percent"] = kimi.weekly_used_percent;
+    j["weekly_reset_date"] = timeToIso8601(kimi.weekly_reset_date);
+    j["five_hour_used_percent"] = kimi.five_hour_used_percent.has_value()
+                                        ? nlohmann::json(*kimi.five_hour_used_percent) : nullptr;
+    j["five_hour_reset_date"] = timeToIso8601(kimi.five_hour_reset_date);
+    j["extra_used_cents"] = kimi.extra_used_cents.has_value()
+                                ? nlohmann::json(*kimi.extra_used_cents) : nullptr;
+    j["monthly_limit_cents"] = kimi.monthly_limit_cents.has_value()
+                                   ? nlohmann::json(*kimi.monthly_limit_cents) : nullptr;
+    j["balance_cents"] = kimi.balance_cents.has_value()
+                             ? nlohmann::json(*kimi.balance_cents) : nullptr;
+    j["currency"] = kimi.currency.has_value()
+                        ? nlohmann::json(*kimi.currency) : nullptr;
+    j["fetch_state"] = kimiStateLabel(kimi.fetch_state);
+    j["last_error"] = kimi.last_error;
+    return j;
+}
+
 } // namespace sys_mon

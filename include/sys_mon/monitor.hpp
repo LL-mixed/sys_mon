@@ -21,6 +21,7 @@ public:
     SystemLive     systemLive() const;
     CodexUsage     codexUsage() const;
     GlmUsage       glmUsage() const;
+    KimiUsage      kimiUsage() const;
 
     std::string lastError() const;
 

@@ -208,17 +208,16 @@ function codexSeverityColor(remainingPct) {
 // Circular progress ring (SVG). Replicates codex-usage-gui's drawRingProgress:
 // track ring + arc starting at 12 o'clock sweeping clockwise, with the
 // percentage drawn large in the centre and a dim "remaining" label below.
-function ringHTML(pct, color, label = "remaining") {
-  const size = 138;                // ring box (px) — scaled with card height
+function ringHTML(pct, color, label = "remaining", size = 138, className = "") {
   const cx = size / 2, cy = size / 2;
-  const radius = 57;               // matches clamp(min(w,h)/2 - 6, 30, ..)
-  const thickness = 13.5;          // ~radius*0.22, clamped 8-18
+  const radius = size * (57 / 138);
+  const thickness = size * (13.5 / 138);
   const circ = 2 * Math.PI * radius;
   // Arc starts at 12 o'clock (-90°), sweeps clockwise. We rotate the circle
   // -90° so the SVG path (which begins at 3 o'clock) starts at 12 o'clock.
   const dash = (Math.max(0, Math.min(1, pct / 100))) * circ;
   return `
-    <div class="codex-ring" style="width:${size}px;height:${size}px;position:relative">
+    <div class="codex-ring ${className}" style="width:${size}px;height:${size}px;position:relative">
       <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)">
         <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none"
                 stroke="#14171c" stroke-width="${thickness}"/>
@@ -375,6 +374,57 @@ function renderGlm(glm) {
   return html;
 }
 
+function formatKimiMoney(cents, currency) {
+  if (cents === null || cents === undefined || !Number.isFinite(Number(cents))) return "—";
+  const symbols = { CNY: "¥", USD: "$", EUR: "€" };
+  const prefix = symbols[currency] || (currency ? `${escapeHTML(currency)} ` : "");
+  return `${prefix}${(Number(cents) / 100).toFixed(2)}`;
+}
+
+function kimiRing(label, usedPercent, resetDate, size, className) {
+  const rawPct = Number(usedPercent);
+  const pct = Math.max(0, Math.min(100, Number.isFinite(rawPct) ? rawPct : 0));
+  const color = glmUsageColor(pct);
+  let reset = "—";
+  if (resetDate) {
+    const formatted = formatCodexDate(resetDate);
+    if (formatted) reset = formatted.countdown;
+  }
+  return `<div class="kimi-ring-item">
+    ${ringHTML(Number(pct.toFixed(1)), color, `${label} used`, size, className)}
+    <div class="kimi-reset dim">reset <strong>${escapeHTML(reset)}</strong></div>
+  </div>`;
+}
+
+function renderKimi(kimi) {
+  if (!kimi) return "";
+
+  const stateColor = kimi.fetch_state === "success" ? "#66cc66"
+    : kimi.fetch_state === "refreshing" ? "#e6c747"
+    : kimi.fetch_state === "failed" ? "#e65757" : "#8c8c8c";
+  const stateLabel = { idle: "idle", refreshing: "…", success: "ok", failed: "err" }[kimi.fetch_state] || "—";
+  let html = `<div class="codex-head"><h3>Kimi-Coding</h3><span class="codex-state" style="color:${stateColor}">${stateLabel}</span></div>`;
+
+  if (!kimi.available) {
+    const rawReason = kimi.last_error || (kimi.fetch_state === "refreshing" ? "fetching…" : "unavailable");
+    const reason = rawReason.length > 64 ? rawReason.slice(0, 63) + "…" : rawReason;
+    return html + `<div class="dim codex-reason">${escapeHTML(reason)}</div>`;
+  }
+
+  html += `<div class="kimi-body"><div class="kimi-rings">`;
+  html += kimiRing("weekly", kimi.weekly_used_percent, kimi.weekly_reset_date, 116, "kimi-ring-weekly");
+  if (kimi.five_hour_used_percent !== null && kimi.five_hour_used_percent !== undefined) {
+    html += kimiRing("5h", kimi.five_hour_used_percent, kimi.five_hour_reset_date, 80, "kimi-ring-five-hour");
+  }
+  html += `</div><div class="codex-right kimi-extra">`;
+  html += `<div class="glm-metric-head dim">Extra Usage</div>`;
+  html += `<div class="glm-metric-row"><span>Used this month</span><strong>${formatKimiMoney(kimi.extra_used_cents, kimi.currency)}</strong></div>`;
+  html += `<div class="glm-metric-row"><span>Monthly limit</span><strong>${formatKimiMoney(kimi.monthly_limit_cents, kimi.currency)}</strong></div>`;
+  html += `<div class="glm-metric-row"><span>Balance</span><strong>${formatKimiMoney(kimi.balance_cents, kimi.currency)}</strong></div>`;
+  html += `</div></div>`;
+  return html;
+}
+
 async function refresh() {
   await updateWindowTitle();
   try {
@@ -416,6 +466,7 @@ function update(data) {
 
   document.getElementById("codex").innerHTML = renderCodex(data.codex);
   document.getElementById("glm").innerHTML = renderGlm(data.glm_coding_plan);
+  document.getElementById("kimi").innerHTML = renderKimi(data.kimi_coding);
 
   document.getElementById("load").innerHTML = renderLoad(live);
   document.getElementById("processes").innerHTML = renderProcesses(live);

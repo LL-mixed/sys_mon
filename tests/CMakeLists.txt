@@ -3,6 +3,7 @@ include(Catch)
 add_executable(sys_mon_tests
     unit/test_json.cpp
     unit/test_glm_usage.cpp
+    unit/test_kimi_usage.cpp
     unit/test_c_api.cpp
     unit/test_cli_args.cpp
     ${PROJECT_SOURCE_DIR}/src/cli/args.cpp
@@ -29,6 +30,7 @@ target_link_libraries(sys_mon_tests PRIVATE
     sys_mon
     sys_mon_core
     glm_usage_core
+    kimi_usage_core
     Catch2::Catch2WithMain
 )
 catch_discover_tests(sys_mon_tests)

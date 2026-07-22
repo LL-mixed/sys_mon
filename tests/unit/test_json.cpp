@@ -224,3 +224,33 @@ TEST_CASE("GLM Coding Plan usage serialization", "[json][glm]")
     REQUIRE_FALSE(j.contains("token"));
     REQUIRE_FALSE(j.contains("auth_path"));
 }
+
+TEST_CASE("Kimi Coding usage serialization", "[json][kimi]")
+{
+    KimiUsage kimi;
+    kimi.available = true;
+    kimi.weekly_used_percent = 100.0;
+    kimi.weekly_reset_date = static_cast<std::time_t>(1784700000);
+    kimi.five_hour_used_percent = 25.0;
+    kimi.five_hour_reset_date = static_cast<std::time_t>(1784707200);
+    kimi.extra_used_cents = 2121;
+    kimi.monthly_limit_cents = 5000;
+    kimi.balance_cents = 2879;
+    kimi.currency = "CNY";
+    kimi.fetch_state = KimiFetchState::Success;
+
+    const json j = sys_mon::toJson(kimi);
+
+    REQUIRE(j["available"] == true);
+    REQUIRE(j["weekly_used_percent"].get<double>() == Catch::Approx(100.0));
+    REQUIRE(j["weekly_reset_date"] == "2026-07-22T06:00:00Z");
+    REQUIRE(j["five_hour_used_percent"].get<double>() == Catch::Approx(25.0));
+    REQUIRE(j["extra_used_cents"] == 2121);
+    REQUIRE(j["monthly_limit_cents"] == 5000);
+    REQUIRE(j["balance_cents"] == 2879);
+    REQUIRE(j["currency"] == "CNY");
+    REQUIRE(j["fetch_state"] == "success");
+    REQUIRE_FALSE(j.contains("access_token"));
+    REQUIRE_FALSE(j.contains("refresh_token"));
+    REQUIRE_FALSE(j.contains("credentials_path"));
+}

@@ -41,6 +41,10 @@ TEST_CASE("C API get_json returns valid JSON", "[c_api]") {
     REQUIRE(j.contains("glm_coding_plan"));
     REQUIRE_FALSE(j["glm_coding_plan"].contains("token"));
     REQUIRE_FALSE(j["glm_coding_plan"].contains("auth_path"));
+    REQUIRE(j.contains("kimi_coding"));
+    REQUIRE_FALSE(j["kimi_coding"].contains("access_token"));
+    REQUIRE_FALSE(j["kimi_coding"].contains("refresh_token"));
+    REQUIRE_FALSE(j["kimi_coding"].contains("credentials_path"));
 
     std::free(json);
     sys_mon_destroy(ctx);

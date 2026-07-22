@@ -156,8 +156,79 @@ body {
 
 /* Codex usage panel — ring display */
 #codex,
-#glm {
+#glm,
+#kimi {
   padding: 10px 12px;
+}
+
+.kimi-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.kimi-rings {
+  flex: 0 0 auto;
+  min-width: 0;
+  margin-left: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.kimi-ring-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.kimi-reset {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.kimi-reset strong {
+  color: var(--text);
+}
+
+.codex-right.kimi-extra {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 12px;
+}
+
+.kimi-extra .glm-metric-row {
+  gap: 6px;
+}
+
+.kimi-extra .glm-metric-row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kimi-extra .glm-metric-row strong {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.kimi-ring-weekly .codex-ring-pct {
+  font-size: 27px;
+}
+
+.kimi-ring-five-hour .codex-ring-pct {
+  font-size: 18px;
+}
+
+.kimi-ring-five-hour .codex-ring-label {
+  margin-top: 1px;
+  font-size: 8px;
+  letter-spacing: 0.2px;
 }
 
 .codex-head {

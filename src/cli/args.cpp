@@ -34,6 +34,8 @@ Args parseArgs(int argc, char* argv[]) {
             args.category = Category::System;
         } else if (token == "glm") {
             args.category = Category::Glm;
+        } else if (token == "kimi") {
+            args.category = Category::Kimi;
         } else if (token.rfind("--", 0) == 0) {
             throw ParseError("unknown flag: " + token);
         } else {

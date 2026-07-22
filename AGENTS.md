@@ -26,14 +26,15 @@ ctest --test-dir build                              # Run all tests
 
 | Tag | Description |
 |-----|-------------|
-| `[json]` | JSON serialization (5 cases) |
+| `[json]` | JSON serialization (6 cases) |
 | `[glm]` | GLM credentials, response parsing, serialization, and CLI (5 cases) |
+| `[kimi]` | Kimi credentials, managed-usage parsing, serialization, and CLI (5 cases) |
 | `[linux_static]` | Linux hardware static parsing (3 cases) |
 | `[linux_hw_status]` | Linux hw status: temp, battery (3 cases) |
 | `[linux_system]` | Linux system live: load, network, ports (3 cases) |
 | `[integration]` | Real hardware collection (3 cases) |
 | `[c_api]` | C API: create/destroy, collect, JSON (6 cases) |
-| `[cli_args]` | CLI argument parser (15 cases) |
+| `[cli_args]` | CLI argument parser (16 cases) |
 
 ## Architecture
 
@@ -70,6 +71,7 @@ LinuxCollector(const std::string& fake_proc_path); // test with fixtures
 - **Catch2** — test framework (FetchContent)
 - **codex_usage_core** — vendored Codex rate-limit data layer (`src/codex/`, copied from the separate `codex-usage-cpp` repo; keeps its `codex_usage::` namespace for easy upstream diffing). Provides `CompositeSnapshotSource` → `SnapshotStore` ← `RefreshScheduler`, surfaced in the TUI/GUI as a compact "Codex" panel. Links **libcurl** (system) for the banked-reset HTTPS call.
 - **glm_usage_core** — GLM Coding Plan data layer (`src/glm/`). Reads OpenCode credentials locally, queries the Z.ai/ZHIPU quota and model-usage APIs, and publishes only sanitized usage snapshots. Files use the `glm_usage::` namespace and `glm_` filename prefix where a name could collide with another provider. Links **libcurl** and **nlohmann/json**.
+- **kimi_usage_core** — Kimi Coding usage data layer (`src/kimi/`). Reads Kimi's local OAuth access token, queries the official managed `/usages` endpoint, and uses an isolated tmux/Kimi session only to refresh expired credentials or recover from response-schema drift. Publishes only sanitized quota and Extra Usage snapshots. Links **libcurl** and **nlohmann/json**.
 - System libs (optional, graceful degradation): lm-sensors, libudev, NVML, IOKit
 
 ## Conventions
