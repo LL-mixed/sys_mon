@@ -1,5 +1,11 @@
 #include "cli/tui.hpp"
 #include "sys_mon/data_types.hpp"
+#include "codex_options.hpp"
+#include "composite_snapshot_source.hpp"
+#include "dashboard_common.hpp"
+#include "refresh_scheduler.hpp"
+#include "snapshot_source.hpp"
+#include "snapshot_store.hpp"
 #include <ftxui/component/component.hpp>
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/dom/elements.hpp>
@@ -7,6 +13,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <ctime>
 #include <iomanip>
 #include <mutex>
 #include <sstream>
@@ -215,9 +222,141 @@ Element renderFans(const HardwareStatus& status) {
     return window(text(" Fans "), vbox(lines));
 }
 
+// Compact Codex-usage panel. Mirrors the codex-usage-tui severity bands
+// (>=50% green, >=25% yellow, else red) via dashboard_common, but renders in
+// the sys_mon window style so it sits naturally under CPU/Memory.
+
+// Flattens the codex_usage store state into the render-facing CodexUsage.
+// Local copy of the api.cpp mapping — both stay in sync with the same
+// codex_usage types.
+CodexUsage toCodexUsage(const codex_usage::StoreSnapshot& store_state) {
+    namespace dc = codex_usage::dashboard_common;
+    CodexUsage out;
+    switch (store_state.state) {
+        case codex_usage::FetchState::kIdle:       out.fetch_state = CodexFetchState::Idle; break;
+        case codex_usage::FetchState::kRefreshing: out.fetch_state = CodexFetchState::Refreshing; break;
+        case codex_usage::FetchState::kSuccess:    out.fetch_state = CodexFetchState::Success; break;
+        case codex_usage::FetchState::kFailed:     out.fetch_state = CodexFetchState::Failed; break;
+    }
+    out.last_error = store_state.last_error.value_or("");
+    if (!store_state.last_snapshot.has_value()) return out;
+    const auto& snap = *store_state.last_snapshot;
+    out.available = true;
+    out.remaining_percent = snap.remaining_percent;
+    out.window_minutes = snap.window_minutes;
+    out.reset_date = snap.reset_date;
+    out.plan_type = snap.plan_type;
+    if (snap.reset_credits.has_value()) {
+        out.banked_count = snap.reset_credits->available_count;
+        std::optional<std::time_t> earliest;
+        for (const auto& credit : snap.reset_credits->credits) {
+            if (!credit.is_available) continue;
+            CodexBankedReset br;
+            br.reset_type = credit.reset_type.value_or("");
+            br.title = credit.title.value_or("");
+            if (credit.expires_at.has_value()) {
+                if (auto parsed = dc::parse_iso8601(*credit.expires_at)) {
+                    std::time_t t = std::chrono::system_clock::to_time_t(*parsed);
+                    br.expires_at = t;
+                    if (!earliest.has_value() || t < *earliest) earliest = t;
+                }
+            }
+            out.banked_resets.push_back(std::move(br));
+        }
+        out.banked_next_expiry = earliest;
+    }
+    return out;
+}
+
+Element renderCodex(const CodexUsage& codex) {
+    namespace dc = codex_usage::dashboard_common;
+    using TP = std::chrono::system_clock::time_point;
+
+    auto colorFor = [](dc::Severity s) -> Color {
+        switch (s) {
+            case dc::Severity::kOk:       return Color::Green;
+            case dc::Severity::kWarn:     return Color::Yellow;
+            case dc::Severity::kCritical: return Color::Red;
+        }
+        return Color::Default;
+    };
+
+    Elements lines;
+
+    // Title row: plan + a one-word fetch status badge.
+    std::string plan = codex.plan_type.value_or("codex");
+    std::string state_label;
+    Color state_color = Color::GrayLight;
+    switch (codex.fetch_state) {
+        case CodexFetchState::Idle:      state_label = "idle";      break;
+        case CodexFetchState::Refreshing:state_label = "…";         state_color = Color::Yellow; break;
+        case CodexFetchState::Success:   state_label = "ok";        state_color = Color::Green;  break;
+        case CodexFetchState::Failed:    state_label = "err";       state_color = Color::Red;    break;
+    }
+    lines.push_back(hbox({
+        text(truncate(plan, 18)) | bold,
+        filler(),
+        text(state_label) | color(state_color) | dim,
+    }));
+
+    if (!codex.available) {
+        // Graceful degradation: show why, dimmed.
+        std::string reason = codex.last_error.empty()
+            ? (codex.fetch_state == CodexFetchState::Refreshing ? "fetching…" : "unavailable")
+            : truncate(codex.last_error, 34);
+        lines.push_back(text(reason) | dim);
+        return window(text(" Codex "), vbox(lines));
+    }
+
+    // Remaining% gauge (green/yellow/red by severity).
+    int pct = std::max(0, std::min(100, codex.remaining_percent));
+    dc::Severity sev = dc::severity_for_remaining(pct);
+    Color pct_color = colorFor(sev);
+    lines.push_back(hbox({
+        text("Rem ") | dim,
+        gauge(static_cast<float>(pct) / 100.0f) | color(pct_color) | flex,
+        text(" " + std::to_string(pct) + "%") | color(pct_color),
+    }));
+
+    // Reset window + countdown.
+    lines.push_back(hbox({
+        text(dc::format_window_minutes(codex.window_minutes)) | dim,
+        filler(),
+        text("used " + std::to_string(100 - pct) + "%") | dim,
+    }));
+    if (codex.reset_date.has_value()) {
+        TP reset_tp = std::chrono::system_clock::from_time_t(*codex.reset_date);
+        lines.push_back(hbox({
+            text("Reset in ") | dim,
+            text(dc::format_in_duration(reset_tp)) | bold,
+            filler(),
+            text(dc::format_short_date(reset_tp)) | dim,
+        }));
+    }
+
+    // Banked resets + earliest-expiry countdown.
+    if (codex.banked_count > 0) {
+        Elements banked_row = {
+            text("Banked ") | dim,
+            text(std::to_string(codex.banked_count)) | bold | color(Color::CyanLight),
+        };
+        if (codex.banked_next_expiry.has_value()) {
+            TP exp = std::chrono::system_clock::from_time_t(*codex.banked_next_expiry);
+            dc::Severity exp_sev = dc::severity_for_banked_reset(exp);
+            banked_row.push_back(filler());
+            banked_row.push_back(text("next in " + dc::format_in_duration(exp))
+                                     | color(colorFor(exp_sev)));
+        }
+        lines.push_back(hbox(banked_row));
+    }
+
+    return window(text(" Codex "), vbox(lines));
+}
+
 Element renderLeftColumn(const HardwareStatic& hw_static,
                          const HardwareStatus& hw_status,
-                         const SystemLive& system_live) {
+                         const SystemLive& system_live,
+                         const CodexUsage& codex) {
     Elements boxes;
     boxes.push_back(renderCPU(hw_static, hw_status, system_live));
     boxes.push_back(renderMemory(hw_static, system_live));
@@ -233,6 +372,9 @@ Element renderLeftColumn(const HardwareStatic& hw_static,
     if (!hw_status.fans.empty()) {
         boxes.push_back(renderFans(hw_status));
     }
+    // Codex panel always renders (shows a degraded state until data arrives),
+    // filling the bottom-left blank area.
+    boxes.push_back(renderCodex(codex));
     return vbox(boxes);
 }
 
@@ -358,6 +500,18 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
 
     auto screen = ScreenInteractive::Fullscreen();
 
+    // Codex-usage background pipeline: CompositeSnapshotSource → SnapshotStore,
+    // polled by RefreshScheduler on a 5-minute cadence. Proxy/codex-path are
+    // resolved from config + env (see resolve_default_options). Constructed
+    // after `screen` so the store callback can safely reference it.
+    codex_usage::CompositeSnapshotSource codex_source{
+        codex_usage::resolve_default_options()};
+    codex_usage::SnapshotStore codex_store;
+    codex_usage::RefreshScheduler codex_scheduler(
+        codex_source, codex_store, std::chrono::minutes(5));
+    codex_store.set_change_callback([&]() { screen.PostEvent(Event::Custom); });
+    codex_scheduler.start();
+
     std::atomic<bool> running{true};
     std::mutex data_mutex;
     std::thread refresh_thread([&]() {
@@ -378,18 +532,22 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
     auto renderer = Renderer([&]() {
         HardwareStatus status_snapshot;
         SystemLive live_snapshot;
+        CodexUsage codex_snapshot;
         {
             std::lock_guard<std::mutex> lock(data_mutex);
             status_snapshot = hw_status;
             live_snapshot = system_live;
         }
+        // codex_store.snapshot() is a short mutex-locked copy — safe off the
+        // render thread and cheap enough for a redraw.
+        codex_snapshot = toCodexUsage(codex_store.snapshot());
         auto title_bar = hbox({
             text(" sys_mon ") | bold | inverted,
             text(" System Monitor ") | inverted | flex,
             text(" " + std::to_string(interval_sec) + "s | q: quit ") | dim | inverted,
         });
 
-        auto left = renderLeftColumn(hw_static, status_snapshot, live_snapshot);
+        auto left = renderLeftColumn(hw_static, status_snapshot, live_snapshot, codex_snapshot);
         auto right = renderRightColumn(live_snapshot);
 
         auto content = hbox({
@@ -415,6 +573,7 @@ int runTUI(std::unique_ptr<PlatformCollector> collector, int interval_sec) {
     screen.Loop(component);
 
     running = false;
+    codex_scheduler.stop();
     if (refresh_thread.joinable()) {
         refresh_thread.join();
     }

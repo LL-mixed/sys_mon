@@ -13,3 +13,7 @@ src/tauri-app/dist/
 src/gui/__pycache__/
 src/tauri-app/src-tauri/gen/schemas/
 test_smc_stats
+
+# Local development state
+.zcode/
+imgui.ini

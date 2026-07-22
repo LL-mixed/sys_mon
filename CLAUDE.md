@@ -60,6 +60,7 @@ LinuxCollector(const std::string& fake_proc_path); // test with fixtures
 - **FTXUI** — TUI rendering (git submodule)
 - **nlohmann/json** — JSON serialization (git submodule)
 - **Catch2** — test framework (FetchContent)
+- **codex_usage_core** — vendored Codex rate-limit data layer (`src/codex/`, copied from the separate `codex-usage-cpp` repo; keeps its `codex_usage::` namespace for easy upstream diffing). Provides `CompositeSnapshotSource` → `SnapshotStore` ← `RefreshScheduler`, surfaced in the TUI/GUI as a compact "Codex" panel. Links **libcurl** (system) for the banked-reset HTTPS call.
 - System libs (optional, graceful degradation): lm-sensors, libudev, NVML, IOKit
 
 ## Conventions

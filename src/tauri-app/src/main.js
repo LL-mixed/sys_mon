@@ -171,6 +171,137 @@ function renderPorts(live) {
   return html;
 }
 
+// Format an ISO-8601 UTC timestamp as a local "MM-DD HH:mm" + relative countdown.
+function formatCodexDate(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d)) return null;
+  const pad = (n) => String(n).padStart(2, "0");
+  const dateStr = `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const mins = Math.round((d - Date.now()) / 60000);
+  let countdown;
+  if (mins <= 0) countdown = "now";
+  else if (mins < 60) countdown = `${mins}m`;
+  else if (mins < 1440) countdown = `${Math.floor(mins / 60)}h ${mins % 60}m`;
+  else countdown = `${Math.floor(mins / 1440)}d ${Math.floor((mins % 1440) / 60)}h`;
+  return { dateStr, countdown };
+}
+
+// Severity colour for remaining percentage. Three-band palette mirrored from
+// codex-usage-gui (dashboard_common.cpp severity_for_remaining + dashboard_ui
+// severityColor): >=50% green, >=25% amber, else red.
+function codexSeverityColor(remainingPct) {
+  if (remainingPct >= 50) return "#66cc66"; // (102,204,102)
+  if (remainingPct >= 25) return "#e6c747"; // (230,199,71)
+  return "#e65757";                         // (230,87,87)
+}
+
+// Circular progress ring (SVG). Replicates codex-usage-gui's drawRingProgress:
+// track ring + arc starting at 12 o'clock sweeping clockwise, with the
+// percentage drawn large in the centre and a dim "remaining" label below.
+function ringHTML(pct, color) {
+  const size = 138;                // ring box (px) — scaled with card height
+  const cx = size / 2, cy = size / 2;
+  const radius = 57;               // matches clamp(min(w,h)/2 - 6, 30, ..)
+  const thickness = 13.5;          // ~radius*0.22, clamped 8-18
+  const circ = 2 * Math.PI * radius;
+  // Arc starts at 12 o'clock (-90°), sweeps clockwise. We rotate the circle
+  // -90° so the SVG path (which begins at 3 o'clock) starts at 12 o'clock.
+  const dash = (Math.max(0, Math.min(1, pct / 100))) * circ;
+  return `
+    <div class="codex-ring" style="width:${size}px;height:${size}px;position:relative">
+      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)">
+        <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none"
+                stroke="#14171c" stroke-width="${thickness}"/>
+        <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none"
+                stroke="${color}" stroke-width="${thickness}" stroke-linecap="round"
+                stroke-dasharray="${dash} ${circ - dash}"/>
+      </svg>
+      <div class="codex-ring-center">
+        <span class="codex-ring-pct" style="color:${color}">${pct}%</span>
+        <span class="codex-ring-label">remaining</span>
+      </div>
+    </div>`;
+}
+
+// Compact Codex-usage panel with a circular ring. Mirrors the codex-usage-gui
+// "Remaining" card: ring shows remaining %, with reset/banked meta below.
+function renderCodex(codex) {
+  if (!codex) return "";
+  // Friendly display name for the plan type returned by the codex backend.
+  const planDisplay = { prolite: "Codex-Pro-Lite", proflite: "Codex-Pro-Lite" };
+  const plan = planDisplay[(codex.plan_type || "").toLowerCase()] || codex.plan_type || "codex";
+  const stateColor = codex.fetch_state === "success" ? "#66cc66"
+    : codex.fetch_state === "refreshing" ? "#e6c747"
+    : codex.fetch_state === "failed" ? "#e65757" : "#8c8c8c";
+  const stateLabel = { idle: "idle", refreshing: "…", success: "ok", failed: "err" }[codex.fetch_state] || "—";
+
+  // Header row: plan + status badge.
+  let html = `<div class="codex-head"><h3>${plan}</h3><span class="codex-state" style="color:${stateColor}">${stateLabel}</span></div>`;
+
+  if (!codex.available) {
+    const reason = codex.last_error
+      ? (codex.last_error.length > 44 ? codex.last_error.slice(0, 43) + "…" : codex.last_error)
+      : (codex.fetch_state === "refreshing" ? "fetching…" : "unavailable");
+    html += `<div class="dim codex-reason">${reason}</div>`;
+    return html;
+  }
+
+  const pct = Math.max(0, Math.min(100, codex.remaining_percent || 0));
+  const sevColor = codexSeverityColor(pct);
+
+  // Ring (left half) + Banked resets (right half).
+  let metaLines = [`<span class="dim">used ${100 - pct}%</span>`];
+  if (codex.reset_date) {
+    const r = formatCodexDate(codex.reset_date);
+    if (r) metaLines.push(`<span class="dim">reset</span> <span class="bold">${r.countdown}</span>`);
+  }
+
+  // Banked resets — per-credit list, mirroring codex-usage-gui's card.
+  const banked = (codex.banked_resets || []).filter(r => r.expires_at || r.title || r.reset_type);
+
+  html += `<div class="codex-body">`;
+
+  // Left: ring + meta.
+  html += `<div class="codex-left">`;
+  html += `<div class="codex-ring-wrap">`;
+  html += ringHTML(pct, sevColor);
+  html += `</div>`;
+  html += `<div class="codex-meta-row">${metaLines.join('<span class="codex-meta-sep">·</span>')}</div>`;
+  html += `</div>`;
+
+  // Right: banked resets.
+  html += `<div class="codex-right">`;
+  if (codex.banked_count > 0 || banked.length) {
+    html += `<div class="codex-banked-head"><span class="dim">Banked resets</span><span class="codex-banked-count">${codex.banked_count}</span></div>`;
+    if (banked.length) {
+      banked.forEach(r => {
+        let label = r.title || r.reset_type || "reset";
+        let right = '<span class="dim">no expiry</span>';
+        if (r.expires_at) {
+          const e = formatCodexDate(r.expires_at);
+          if (e) {
+            const mins = Math.round((new Date(r.expires_at) - Date.now()) / 60000);
+            const c = mins <= 0 ? "#e65757" : mins <= 2880 ? "#e6c747" : "#66cc66";
+            right = `<span class="codex-banked-cd" style="color:${c}">in ${e.countdown}</span>`;
+          }
+        }
+        html += `<div class="codex-banked-row"><span class="codex-banked-dot">▶</span><span class="codex-banked-label">${label}</span>${right}</div>`;
+      });
+    } else {
+      html += `<div class="codex-banked-row"><span class="dim">${codex.banked_count} available</span></div>`;
+    }
+  } else {
+    html += `<div class="codex-banked-head"><span class="dim">Banked resets</span><span class="codex-banked-count">0</span></div>`;
+    html += `<div class="codex-banked-row dim">none</div>`;
+  }
+  html += `</div>`;
+
+  html += `</div>`;
+
+  return html;
+}
+
 async function refresh() {
   await updateWindowTitle();
   try {
@@ -209,6 +340,8 @@ function update(data) {
   const fanHtml = renderFans(status);
   fanEl.innerHTML = fanHtml;
   fanEl.style.display = fanHtml ? "block" : "none";
+
+  document.getElementById("codex").innerHTML = renderCodex(data.codex);
 
   document.getElementById("load").innerHTML = renderLoad(live);
   document.getElementById("processes").innerHTML = renderProcesses(live);
