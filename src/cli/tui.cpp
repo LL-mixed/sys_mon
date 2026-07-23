@@ -76,24 +76,6 @@ Element renderCPU(const HardwareStatic& hw, const HardwareStatus& status, const 
     std::string cores = std::to_string(hw.cpu.cores) + "C/" +
                          std::to_string(hw.cpu.threads) + "T";
     lines.push_back(hbox({text(cores) | dim}));
-    if (status.cpu_temp) {
-        float temp = status.cpu_temp->current;
-        auto temp_color = temp > 80 ? Color::Red :
-                          temp > 60 ? Color::Yellow : Color::Green;
-        lines.push_back(hbox({
-            text(formatFloat(temp, 0) + "°C ") | color(temp_color),
-            gauge(temp / (status.cpu_temp->max_threshold > 0
-                          ? status.cpu_temp->max_threshold : 100.0f))
-                | color(temp_color) | flex,
-        }));
-    } else if (!status.thermal_pressure.empty()) {
-        auto tp_color = status.thermal_pressure == "Nominal" ? Color::Green :
-                        status.thermal_pressure == "Moderate" ? Color::Yellow :
-                        Color::Red;
-        lines.push_back(hbox({
-            text("Thermal: " + status.thermal_pressure) | color(tp_color),
-        }));
-    }
     float util_pct = live.cpu_util_pct / 100.0f;
     auto util_color = util_pct > 0.9f ? Color::Red :
                       util_pct > 0.7f ? Color::Yellow : Color::Green;
@@ -140,7 +122,7 @@ Element renderGPU(const HardwareStatic& hw, const HardwareStatus& status) {
     for (size_t i = 0; i < hw.gpus.size(); ++i) {
         if (i >= status.gpus.size()) continue;
         const auto& g = status.gpus[i];
-        if (g.gpu_util_pct <= 0.0f && g.vram_used_bytes == 0 && g.temperature <= 0.0f) continue;
+        if (g.gpu_util_pct <= 0.0f && g.vram_used_bytes == 0) continue;
         if (!lines.empty()) lines.push_back(separator());
         lines.push_back(text(truncate(hw.gpus[i].model, 34)) | bold);
         lines.push_back(hbox({
@@ -154,16 +136,48 @@ Element renderGPU(const HardwareStatic& hw, const HardwareStatus& status) {
             text(" " + formatBytes(g.vram_used_bytes) + "/" +
                  formatBytes(hw.gpus[i].vram_bytes)),
         }));
-        if (g.temperature > 0.0f) {
-            auto temp_color = g.temperature > 80 ? Color::Red :
-                              g.temperature > 60 ? Color::Yellow : Color::Green;
-            lines.push_back(hbox({
-                text(formatFloat(g.temperature, 0) + "°C") | color(temp_color),
-            }));
-        }
     }
     if (lines.empty()) return vbox(Elements{});
     return window(text(" GPU "), vbox(lines));
+}
+
+Element renderTemperature(const HardwareStatus& status) {
+    Elements lines;
+    const auto append_sensor = [&lines](const std::string& label,
+                                        float temperature,
+                                        float limit) {
+        if (temperature <= 0.0f) return;
+        const auto temp_color = temperature > 80 ? Color::Red :
+                                temperature > 60 ? Color::Yellow : Color::Green;
+        const float maximum = limit > 0.0f ? limit : 100.0f;
+        lines.push_back(hbox({
+            text(label + " ") | dim,
+            gauge(std::min(temperature / maximum, 1.0f)) |
+                color(temp_color) | flex,
+            text(" " + formatFloat(temperature, 0) + "°C") |
+                color(temp_color) | bold,
+        }));
+    };
+    if (status.cpu_temp) {
+        append_sensor("CPU", status.cpu_temp->current,
+                      status.cpu_temp->max_threshold);
+    }
+    for (std::size_t index = 0; index < status.gpus.size(); ++index) {
+        const std::string label = status.gpus.size() > 1
+            ? "GPU " + std::to_string(index + 1) : "GPU";
+        append_sensor(label, status.gpus[index].temperature, 100.0f);
+    }
+    if (!status.thermal_pressure.empty()) {
+        const auto pressure_color = status.thermal_pressure == "Nominal"
+            ? Color::Green
+            : status.thermal_pressure == "Moderate" ? Color::Yellow
+                                                       : Color::Red;
+        lines.push_back(hbox({
+            text("Thermal pressure ") | dim,
+            text(status.thermal_pressure) | color(pressure_color),
+        }));
+    }
+    return window(text(" Temperature "), vbox(lines));
 }
 
 Element renderDisks(const HardwareStatic& hw) {
@@ -671,6 +685,17 @@ std::optional<Element> renderDashboardCard(
         if (hw_static.gpus.empty()) return std::nullopt;
         return renderGPU(hw_static, hw_status);
     }
+    if (card_id == "temperature") {
+        const bool has_temperature = hw_status.cpu_temp.has_value() ||
+            std::any_of(hw_status.gpus.begin(), hw_status.gpus.end(),
+                        [](const GPUStatus& gpu) {
+                            return gpu.temperature > 0.0f;
+                        });
+        if (!has_temperature && hw_status.thermal_pressure.empty()) {
+            return std::nullopt;
+        }
+        return renderTemperature(hw_status);
+    }
     if (card_id == "disks") {
         if (hw_static.disks.empty()) return std::nullopt;
         return renderDisks(hw_static);
@@ -709,6 +734,7 @@ Element renderDashboard(
     for (const auto& cards : columns) {
         Elements rendered_cards;
         for (const auto& card_id : cards) {
+            if (layout.hidden_cards.count(card_id) != 0) continue;
             auto card = renderDashboardCard(
                 card_id, hw_static, hw_status, system_live, codex, glm, kimi);
             if (card.has_value()) {

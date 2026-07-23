@@ -18,6 +18,8 @@ cmake --build build                   # Build all targets
 ./build/src/cli/sys_mon layout columns 3
 ./build/src/cli/sys_mon layout height kimi 320
 ./build/src/cli/sys_mon layout height kimi auto
+./build/src/cli/sys_mon layout card temperature show
+./build/src/cli/sys_mon layout card gpu hide
 
 # Testing
 cmake --build build --target sys_mon_tests
@@ -32,15 +34,16 @@ cd src/tauri-app && npm test                        # GUI interaction logic
 | Tag | Description |
 |-----|-------------|
 | `[json]` | JSON serialization (6 cases) |
-| `[glm]` | GLM credentials, response parsing, serialization, and CLI (5 cases) |
-| `[kimi]` | Kimi credentials, managed-usage parsing, serialization, and CLI (5 cases) |
-| `[layout]` | Shared layout defaults, persistence, C API, and CLI (13 cases) |
+| `[codex]` | Codex stale-data retention and sanitized cache recovery (2 cases) |
+| `[glm]` | GLM credentials, parsing, stale-data retention, cache recovery, serialization, and CLI (7 cases) |
+| `[kimi]` | Kimi credentials, managed-usage parsing, stale-data retention, serialization, and CLI (9 cases) |
+| `[layout]` | Shared layout defaults, visibility, persistence, C API, and CLI (15 cases) |
 | `[linux_static]` | Linux hardware static parsing (3 cases) |
 | `[linux_hw_status]` | Linux hw status: temp, battery (3 cases) |
 | `[linux_system]` | Linux system live: load, network, ports (3 cases) |
 | `[integration]` | Real hardware collection (3 cases) |
 | `[c_api]` | C API: create/destroy, collect, JSON, layout (7 cases) |
-| `[cli_args]` | CLI argument parser (22 cases) |
+| `[cli_args]` | CLI argument parser (23 cases) |
 
 GUI interaction helpers use Node's built-in test runner under
 `src/tauri-app/tests/`. Dashboard card reordering uses Pointer Events rather
@@ -76,6 +79,15 @@ paint outside the card border. When a column exceeds the viewport, keep cards
 intact and scroll the column instead of compressing individual cards. Columns
 remain wheel/trackpad-scrollable, but scrollbar chrome stays hidden. Do not use
 timers or transient CSS state to toggle scrollbar visibility.
+CPU, GPU, and future hardware temperatures belong in the dedicated
+`temperature` card. CPU and GPU cards show compute identity and utilization but
+must not duplicate temperature values. Keep the temperature renderer driven by
+a list of sensor readings so new sensor types do not require another card.
+Card visibility is a global part of the shared dashboard layout, independent of
+the active two- or three-column arrangement. Hiding a card must preserve its
+order and height so showing it restores the previous placement. GUI visibility
+changes use the Layout menu card dialog; TUI consumes the same persisted state,
+and CLI uses `layout card CARD show|hide`.
 
 ## Architecture
 
@@ -96,6 +108,13 @@ background refresh loop. Provider credentials and local auth paths must never be
 copied into public DTOs, JSON, UI text, or error messages. Render-facing provider
 DTOs remain in `include/sys_mon/data_types.hpp` so CLI, TUI, and GUI consume the
 same sanitized snapshot.
+Provider fetch state and data availability are independent. After the first
+successful refresh, a later refresh failure must retain and publish the last
+successful usage snapshot together with the failed state and actionable error.
+Only providers that have never returned usable data may publish an empty state.
+Persist the last successful sanitized provider snapshot under the user's cache
+directory so a cold-start refresh failure can still present last-known usage.
+Cache files must never contain credentials, tokens, or local authentication paths.
 
 Data model: `HardwareStatic`, `HardwareStatus`, `SystemLive` in `include/sys_mon/data_types.hpp`. All optional fields use `std::optional`.
 
@@ -108,6 +127,9 @@ also stored independently for each card in each column mode. They are edited by
 dragging the card's bottom edge in Layout Edit mode and may be set or cleared
 with `layout height CARD PX|auto`. The TUI intentionally ignores pixel heights
 while sharing the active column count and card order.
+Hidden card IDs are stored once for both column modes. Unknown hidden IDs are
+discarded during normalization, and older layout files without visibility state
+remain valid with every card visible.
 
 ## Platform Handling
 
@@ -124,8 +146,8 @@ LinuxCollector(const std::string& fake_proc_path); // test with fixtures
 - **FTXUI** — TUI rendering (git submodule)
 - **nlohmann/json** — JSON serialization (git submodule)
 - **Catch2** — test framework (FetchContent)
-- **codex_usage_core** — vendored Codex rate-limit data layer (`src/codex/`, copied from the separate `codex-usage-cpp` repo; keeps its `codex_usage::` namespace for easy upstream diffing). Provides `CompositeSnapshotSource` → `SnapshotStore` ← `RefreshScheduler`, surfaced in the TUI/GUI as a compact "Codex" panel. Links **libcurl** (system) for the banked-reset HTTPS call.
-- **glm_usage_core** — GLM Coding Plan data layer (`src/glm/`). Reads OpenCode credentials locally, queries the Z.ai/ZHIPU quota and model-usage APIs, and publishes only sanitized usage snapshots. Files use the `glm_usage::` namespace and `glm_` filename prefix where a name could collide with another provider. Links **libcurl** and **nlohmann/json**.
+- **codex_usage_core** — vendored Codex rate-limit data layer (`src/codex/`, copied from the separate `codex-usage-cpp` repo; keeps its `codex_usage::` namespace for easy upstream diffing). Provides `CompositeSnapshotSource` → `SnapshotStore` ← `RefreshScheduler`, surfaced in the TUI/GUI as a compact "Codex" panel. The store persists only its sanitized last-success snapshot for cold-start failure recovery. Links **libcurl** (system) for the banked-reset HTTPS call.
+- **glm_usage_core** — GLM Coding Plan data layer (`src/glm/`). Reads OpenCode credentials locally, queries the Z.ai/ZHIPU quota and model-usage APIs, and publishes only sanitized usage snapshots. Its monitor retains and caches the last successful snapshot independently from fetch state. Files use the `glm_usage::` namespace and `glm_` filename prefix where a name could collide with another provider. Links **libcurl** and **nlohmann/json**.
 - **kimi_usage_core** — Kimi Coding usage data layer (`src/kimi/`). Reads Kimi's local OAuth access token, queries the official managed `/usages` endpoint, and uses an isolated tmux/Kimi session only to refresh expired credentials or recover from response-schema drift. Publishes only sanitized quota and Extra Usage snapshots. Links **libcurl** and **nlohmann/json**.
 - System libs (optional, graceful degradation): lm-sensors, libudev, NVML, IOKit
 

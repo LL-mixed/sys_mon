@@ -37,6 +37,13 @@ struct StoreSnapshot {
   std::string last_error;
 };
 
+StoreSnapshot mark_refresh_failed(StoreSnapshot current, std::string error);
+std::optional<UsageSnapshot> load_cached_usage(
+    std::optional<std::filesystem::path> cache_path = std::nullopt);
+void save_cached_usage(
+    const UsageSnapshot& usage,
+    std::optional<std::filesystem::path> cache_path = std::nullopt);
+
 std::optional<Credentials> parse_credentials_json(const std::string& body);
 std::optional<Credentials> load_credentials(
     std::optional<std::filesystem::path> auth_path = std::nullopt);
@@ -55,7 +62,9 @@ class Monitor {
  public:
   using ChangeCallback = std::function<void()>;
 
-  explicit Monitor(std::chrono::milliseconds interval = std::chrono::minutes(5));
+  explicit Monitor(
+      std::chrono::milliseconds interval = std::chrono::minutes(5),
+      std::optional<std::filesystem::path> cache_path = std::nullopt);
   ~Monitor();
 
   Monitor(const Monitor&) = delete;
@@ -71,6 +80,7 @@ class Monitor {
   void publish(StoreSnapshot state);
 
   std::chrono::milliseconds interval_;
+  std::optional<std::filesystem::path> cache_path_;
   mutable std::mutex mutex_;
   std::condition_variable cv_;
   std::thread thread_;

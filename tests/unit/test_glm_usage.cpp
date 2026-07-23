@@ -3,6 +3,11 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
 TEST_CASE("GLM credentials are parsed without exposing provider details", "[glm]") {
     SECTION("Z.AI object credential") {
         auto credentials = glm_usage::parse_credentials_json(R"({
@@ -103,4 +108,58 @@ TEST_CASE("GLM quota remains available when cumulative response is invalid", "[g
     REQUIRE_FALSE(snapshot.accumulated_tokens.has_value());
     REQUIRE_FALSE(snapshot.accumulated_calls.has_value());
     REQUIRE(snapshot.platform == "ZHIPU");
+}
+
+TEST_CASE("GLM refresh failure retains the last successful usage", "[glm]") {
+    glm_usage::UsageSnapshot usage;
+    usage.five_hour_used_percent = 45.0;
+    usage.accumulated_tokens = 12000000;
+
+    glm_usage::StoreSnapshot current;
+    current.state = glm_usage::FetchState::kRefreshing;
+    current.usage = usage;
+    const auto failed = glm_usage::mark_refresh_failed(
+        std::move(current), "request timed out");
+
+    REQUIRE(failed.state == glm_usage::FetchState::kFailed);
+    REQUIRE(failed.last_error == "request timed out");
+    REQUIRE(failed.usage.has_value());
+    REQUIRE(failed.usage->five_hour_used_percent == Catch::Approx(45.0));
+    REQUIRE(failed.usage->accumulated_tokens == 12000000);
+}
+
+TEST_CASE("GLM sanitized cache survives restart and rejects malformed data",
+          "[glm]") {
+    const auto suffix =
+        std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto directory = std::filesystem::temp_directory_path() /
+        ("sys-mon-glm-cache-" + std::to_string(suffix));
+    const auto path = directory / "usage.json";
+
+    glm_usage::UsageSnapshot usage;
+    usage.five_hour_used_percent = 35.0;
+    usage.reset_at = static_cast<std::time_t>(1784966400);
+    usage.accumulated_calls = 2700;
+    usage.platform = "Z.AI";
+    glm_usage::save_cached_usage(usage, path);
+
+    glm_usage::Monitor monitor(std::chrono::hours(1), path);
+    const auto restored = monitor.snapshot();
+    REQUIRE(restored.usage.has_value());
+    REQUIRE(restored.usage->five_hour_used_percent == Catch::Approx(35.0));
+    REQUIRE(restored.usage->reset_at == static_cast<std::time_t>(1784966400));
+    REQUIRE(restored.usage->accumulated_calls == 2700);
+
+    std::ifstream input(path, std::ios::binary);
+    std::ostringstream contents;
+    contents << input.rdbuf();
+    REQUIRE(contents.str().find("token") == std::string::npos);
+    REQUIRE(contents.str().find("credentials") == std::string::npos);
+
+    {
+        std::ofstream output(path, std::ios::binary | std::ios::trunc);
+        output << R"({"version":1,"usage":{"five_hour_used_percent":"bad"}})";
+    }
+    REQUIRE_FALSE(glm_usage::load_cached_usage(path).has_value());
+    std::filesystem::remove_all(directory);
 }

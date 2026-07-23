@@ -116,6 +116,7 @@ fn layout_menu_command(id: &str) -> Option<&'static str> {
     match id {
         "layout_edit" => Some("edit"),
         "layout_done" => Some("done"),
+        "layout_cards" => Some("cards"),
         "layout_reset" => Some("reset"),
         "layout_2cols" => Some("columns:2"),
         "layout_3cols" => Some("columns:3"),
@@ -198,6 +199,13 @@ fn main() {
                         true,
                         None::<&str>,
                     )?)
+                    .item(&MenuItem::with_id(
+                        handle,
+                        "layout_cards",
+                        "Show Cards…",
+                        true,
+                        None::<&str>,
+                    )?)
                     .separator()
                     .item(&MenuItem::with_id(
                         handle,
@@ -256,6 +264,7 @@ mod tests {
     fn maps_layout_menu_ids_to_frontend_commands() {
         assert_eq!(layout_menu_command("layout_edit"), Some("edit"));
         assert_eq!(layout_menu_command("layout_done"), Some("done"));
+        assert_eq!(layout_menu_command("layout_cards"), Some("cards"));
         assert_eq!(layout_menu_command("layout_reset"), Some("reset"));
         assert_eq!(layout_menu_command("layout_2cols"), Some("columns:2"));
         assert_eq!(layout_menu_command("layout_3cols"), Some("columns:3"));

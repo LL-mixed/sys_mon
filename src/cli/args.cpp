@@ -79,6 +79,19 @@ Args parseLayoutArgs(int argc, char* argv[]) {
                                  std::to_string(kDashboardCardMaxHeight));
             }
         }
+    } else if (std::string(argv[i]) == "card") {
+        args.layout_action = LayoutAction::Card;
+        if (++i >= argc) throw ParseError("layout card requires a card ID");
+        args.layout_card = argv[i++];
+        if (i >= argc) throw ParseError("layout card requires show or hide");
+        const std::string visibility(argv[i++]);
+        if (visibility == "show") {
+            args.layout_visible = true;
+        } else if (visibility == "hide") {
+            args.layout_visible = false;
+        } else {
+            throw ParseError("layout card requires show or hide");
+        }
     } else if (std::string(argv[i]) == "reset") {
         args.layout_action = LayoutAction::Reset;
         ++i;

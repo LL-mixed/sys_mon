@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -14,24 +15,25 @@ namespace sys_mon {
 
 namespace {
 
-constexpr int kLayoutVersion = 1;
+constexpr int kLayoutVersion = 2;
 
 const std::vector<std::string> kCardIds = {
-    "cpu", "memory", "gpu", "disks", "battery", "fans", "codex",
-    "glm", "kimi", "load", "processes", "network", "ports",
+    "cpu", "memory", "gpu", "temperature", "disks", "battery", "fans",
+    "codex", "glm", "kimi", "load", "processes", "network", "ports",
 };
 
 DashboardColumns defaultColumns(int column_count) {
     if (column_count == 2) {
         return {
-            {"cpu", "memory", "gpu", "disks", "battery", "fans", "codex",
-             "glm", "kimi"},
+            {"cpu", "memory", "gpu", "temperature", "disks", "battery",
+             "fans", "codex", "glm", "kimi"},
             {"load", "processes", "network", "ports"},
         };
     }
     if (column_count == 3) {
         return {
-            {"cpu", "memory", "gpu", "disks", "battery", "fans"},
+            {"cpu", "memory", "gpu", "temperature", "disks", "battery",
+             "fans"},
             {"codex", "glm", "kimi"},
             {"load", "processes", "network", "ports"},
         };
@@ -57,6 +59,17 @@ DashboardColumns normalizeColumns(const DashboardColumns& input,
         }
     }
 
+    if (seen.count("temperature") == 0) {
+        for (auto& column : output) {
+            const auto gpu = std::find(column.begin(), column.end(), "gpu");
+            if (gpu != column.end()) {
+                column.insert(std::next(gpu), "temperature");
+                seen.insert("temperature");
+                break;
+            }
+        }
+    }
+
     const auto defaults = defaultColumns(column_count);
     for (std::size_t column = 0; column < defaults.size(); ++column) {
         for (const auto& card_id : defaults[column]) {
@@ -74,6 +87,16 @@ DashboardHeights normalizeHeights(const DashboardHeights& input) {
         if (isKnownCard(card_id)) {
             output[card_id] = std::clamp(
                 height, kDashboardCardMinHeight, kDashboardCardMaxHeight);
+        }
+    }
+    return output;
+}
+
+DashboardHiddenCards normalizeHiddenCards(const DashboardHiddenCards& input) {
+    DashboardHiddenCards output;
+    for (const auto& card_id : input) {
+        if (isKnownCard(card_id)) {
+            output.insert(card_id);
         }
     }
     return output;
@@ -115,6 +138,7 @@ DashboardLayoutConfig normalizeDashboardLayout(
             output.heights[count] = normalizeHeights(heights->second);
         }
     }
+    output.hidden_cards = normalizeHiddenCards(config.hidden_cards);
     return output;
 }
 
@@ -167,6 +191,13 @@ DashboardLayoutConfig parseDashboardLayoutJson(const std::string& body) {
             config.heights.emplace(count, std::move(heights));
         }
     }
+    if (root.contains("hidden_cards") && root.at("hidden_cards").is_array()) {
+        for (const auto& card : root.at("hidden_cards")) {
+            if (card.is_string()) {
+                config.hidden_cards.insert(card.get<std::string>());
+            }
+        }
+    }
     return normalizeDashboardLayout(config);
 }
 
@@ -178,6 +209,7 @@ std::string dashboardLayoutToJson(const DashboardLayoutConfig& config,
     root["column_count"] = normalized.column_count;
     root["layouts"] = nlohmann::json::object();
     root["heights"] = nlohmann::json::object();
+    root["hidden_cards"] = normalized.hidden_cards;
     for (const int count : {2, 3}) {
         root["layouts"][std::to_string(count)] = normalized.layouts.at(count);
         root["heights"][std::to_string(count)] = normalized.heights.at(count);
@@ -310,6 +342,20 @@ void clearDashboardCardHeight(DashboardLayoutConfig& config,
     }
     config = normalizeDashboardLayout(config);
     config.heights.at(config.column_count).erase(card_id);
+}
+
+void setDashboardCardVisible(DashboardLayoutConfig& config,
+                             const std::string& card_id,
+                             bool visible) {
+    if (!isKnownCard(card_id)) {
+        throw std::invalid_argument("unknown dashboard card: " + card_id);
+    }
+    config = normalizeDashboardLayout(config);
+    if (visible) {
+        config.hidden_cards.erase(card_id);
+    } else {
+        config.hidden_cards.insert(card_id);
+    }
 }
 
 }  // namespace sys_mon

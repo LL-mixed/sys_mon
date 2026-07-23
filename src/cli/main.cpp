@@ -327,6 +327,18 @@ static void printDashboardLayout(const DashboardLayoutConfig& config) {
         }
     }
     std::cout << "\n";
+    std::cout << "Hidden: ";
+    if (config.hidden_cards.empty()) {
+        std::cout << "none";
+    } else {
+        bool first = true;
+        for (const auto& card_id : config.hidden_cards) {
+            if (!first) std::cout << ", ";
+            std::cout << card_id;
+            first = false;
+        }
+    }
+    std::cout << "\n";
 }
 
 static int handleDashboardLayout(const Args& args) {
@@ -364,6 +376,14 @@ static int handleDashboardLayout(const Args& args) {
                              std::to_string(args.layout_height) + "px.";
                 }
                 saveDashboardLayout(config);
+                break;
+            case LayoutAction::Card:
+                setDashboardCardVisible(
+                    config, args.layout_card, args.layout_visible);
+                saveDashboardLayout(config);
+                result = args.layout_card +
+                         (args.layout_visible ? " is now visible."
+                                              : " is now hidden.");
                 break;
             case LayoutAction::Reset:
                 config = defaultDashboardLayout();
@@ -420,6 +440,8 @@ static void printUsage(const char* prog) {
               << "  sys_mon layout move kimi --column 2 --index 1" << "\n"
               << "  sys_mon layout height kimi 320" << "\n"
               << "  sys_mon layout height kimi auto" << "\n"
+              << "  sys_mon layout card temperature show" << "\n"
+              << "  sys_mon layout card gpu hide" << "\n"
               << "  sys_mon layout reset    Restore the default layout" << "\n"
               << "  sys_mon --list-ports    Quick port listing" << "\n";
 }

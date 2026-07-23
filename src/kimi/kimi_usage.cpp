@@ -25,6 +25,7 @@ namespace kimi_usage {
 namespace {
 
 constexpr const char* kDefaultBaseUrl = "https://api.kimi.com/coding/v1";
+constexpr int kUsageCacheVersion = 1;
 
 class CurlGlobalInit {
  public:
@@ -83,6 +84,23 @@ std::optional<std::filesystem::path> defaultCredentialsPath() {
     return std::nullopt;
   }
   return kimi_home / "credentials" / "kimi-code.json";
+}
+
+std::optional<std::filesystem::path> resolveUsageCachePath(
+    const std::optional<std::filesystem::path>& cache_path) {
+  if (cache_path.has_value()) {
+    return cache_path;
+  }
+  if (const char* xdg = ::getenv("XDG_CACHE_HOME");
+      xdg != nullptr && xdg[0] != '\0') {
+    return std::filesystem::path(xdg) / "sys_mon" / "kimi_usage.json";
+  }
+  if (const char* home = ::getenv("HOME");
+      home != nullptr && home[0] != '\0') {
+    return std::filesystem::path(home) / ".cache" / "sys_mon" /
+           "kimi_usage.json";
+  }
+  return std::nullopt;
 }
 
 std::string usageUrl() {
@@ -665,7 +683,139 @@ UsageSnapshot Client::fetch(int timeout_seconds) const {
   }
 }
 
-Monitor::Monitor(std::chrono::milliseconds interval) : interval_(interval) {}
+std::optional<UsageSnapshot> load_cached_usage(
+    std::optional<std::filesystem::path> cache_path) {
+  const auto resolved = resolveUsageCachePath(cache_path);
+  if (!resolved.has_value()) {
+    return std::nullopt;
+  }
+
+  std::ifstream input(*resolved, std::ios::binary);
+  if (!input.is_open()) {
+    return std::nullopt;
+  }
+  try {
+    const auto root = nlohmann::json::parse(input);
+    if (root.value("version", 0) != kUsageCacheVersion ||
+        !root.contains("usage") || !root["usage"].is_object()) {
+      return std::nullopt;
+    }
+    const auto& cached = root["usage"];
+    UsageSnapshot usage;
+    usage.weekly_used_percent = cached.at("weekly_used_percent").get<double>();
+    if (!std::isfinite(usage.weekly_used_percent) ||
+        usage.weekly_used_percent < 0.0 || usage.weekly_used_percent > 100.0) {
+      return std::nullopt;
+    }
+    if (cached.contains("weekly_reset_at")) {
+      usage.weekly_reset_at = cached.at("weekly_reset_at").get<std::time_t>();
+    }
+    if (cached.contains("five_hour_used_percent")) {
+      usage.five_hour_used_percent =
+          cached.at("five_hour_used_percent").get<double>();
+    }
+    if (cached.contains("five_hour_reset_at")) {
+      usage.five_hour_reset_at =
+          cached.at("five_hour_reset_at").get<std::time_t>();
+    }
+    if (cached.contains("extra_used_cents")) {
+      usage.extra_used_cents = cached.at("extra_used_cents").get<long long>();
+    }
+    if (cached.contains("monthly_limit_cents")) {
+      usage.monthly_limit_cents =
+          cached.at("monthly_limit_cents").get<long long>();
+    }
+    if (cached.contains("balance_cents")) {
+      usage.balance_cents = cached.at("balance_cents").get<long long>();
+    }
+    usage.currency = cached.value("currency", "");
+    return usage;
+  } catch (const std::exception&) {
+    return std::nullopt;
+  }
+}
+
+void save_cached_usage(const UsageSnapshot& usage,
+                       std::optional<std::filesystem::path> cache_path) {
+  const auto resolved = resolveUsageCachePath(cache_path);
+  if (!resolved.has_value()) {
+    return;
+  }
+
+  nlohmann::json cached = {
+      {"weekly_used_percent", usage.weekly_used_percent},
+      {"currency", usage.currency},
+  };
+  if (usage.weekly_reset_at.has_value()) {
+    cached["weekly_reset_at"] = *usage.weekly_reset_at;
+  }
+  if (usage.five_hour_used_percent.has_value()) {
+    cached["five_hour_used_percent"] = *usage.five_hour_used_percent;
+  }
+  if (usage.five_hour_reset_at.has_value()) {
+    cached["five_hour_reset_at"] = *usage.five_hour_reset_at;
+  }
+  if (usage.extra_used_cents.has_value()) {
+    cached["extra_used_cents"] = *usage.extra_used_cents;
+  }
+  if (usage.monthly_limit_cents.has_value()) {
+    cached["monthly_limit_cents"] = *usage.monthly_limit_cents;
+  }
+  if (usage.balance_cents.has_value()) {
+    cached["balance_cents"] = *usage.balance_cents;
+  }
+
+  std::error_code error;
+  std::filesystem::create_directories(resolved->parent_path(), error);
+  if (error) {
+    throw std::runtime_error("failed to create Kimi usage cache directory");
+  }
+  const auto suffix =
+      std::chrono::steady_clock::now().time_since_epoch().count();
+  const auto temporary = resolved->string() + ".tmp." + std::to_string(suffix);
+  try {
+    std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+    if (!output.is_open()) {
+      throw std::runtime_error("failed to write Kimi usage cache");
+    }
+    output << nlohmann::json{{"version", kUsageCacheVersion},
+                             {"usage", std::move(cached)}}.dump()
+           << '\n';
+    if (!output.good()) {
+      throw std::runtime_error("failed to write Kimi usage cache");
+    }
+  } catch (const std::exception&) {
+    std::filesystem::remove(temporary);
+    throw;
+  }
+  std::filesystem::permissions(
+      temporary,
+      std::filesystem::perms::owner_read |
+          std::filesystem::perms::owner_write,
+      std::filesystem::perm_options::replace, error);
+  if (error) {
+    std::filesystem::remove(temporary);
+    throw std::runtime_error("failed to protect Kimi usage cache");
+  }
+  std::filesystem::rename(temporary, *resolved, error);
+  if (error) {
+    std::filesystem::remove(temporary);
+    throw std::runtime_error("failed to replace Kimi usage cache");
+  }
+}
+
+StoreSnapshot mark_refresh_failed(StoreSnapshot current,
+                                  std::string error) {
+  current.state = FetchState::kFailed;
+  current.last_error = std::move(error);
+  return current;
+}
+
+Monitor::Monitor(std::chrono::milliseconds interval,
+                 std::optional<std::filesystem::path> cache_path)
+    : interval_(interval), cache_path_(std::move(cache_path)) {
+  state_.usage = load_cached_usage(cache_path_);
+}
 
 Monitor::~Monitor() { stop(); }
 
@@ -721,14 +871,18 @@ void Monitor::run() {
     refreshing.last_error.clear();
     publish(std::move(refreshing));
 
-    StoreSnapshot next;
+    StoreSnapshot next = snapshot();
     try {
       Client client;
       next.usage = client.fetch();
       next.state = FetchState::kSuccess;
+      try {
+        save_cached_usage(*next.usage, cache_path_);
+      } catch (const std::exception&) {
+        // Cache persistence is best-effort and must not hide live usage.
+      }
     } catch (const std::exception& error) {
-      next.state = FetchState::kFailed;
-      next.last_error = error.what();
+      next = mark_refresh_failed(std::move(next), error.what());
     }
     publish(std::move(next));
 

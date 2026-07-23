@@ -21,9 +21,10 @@ test("registerLayoutMenuListener forwards native menu commands", () => {
   );
   const handler = listeners.get("sys-mon-layout-menu");
   handler({ detail: "edit" });
+  handler({ detail: "cards" });
   handler({ detail: "columns:3" });
 
-  assert.deepEqual(commands, ["edit", "columns:3"]);
+  assert.deepEqual(commands, ["edit", "cards", "columns:3"]);
   unlisten();
   assert.equal(listeners.has("sys-mon-layout-menu"), false);
 });

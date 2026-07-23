@@ -225,6 +225,91 @@ body {
 .fan-label { font-size: 12px; }
 .fan-rpm { font-family: var(--font-mono); font-size: 12px; }
 
+#temperature {
+  padding: 10px 12px 12px;
+}
+
+.temperature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 12px;
+}
+
+.temperature-sensor {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  border-radius: 6px;
+  padding: 8px 6px 6px;
+  background: #222;
+}
+
+.temperature-dial {
+  width: 90px;
+  height: 90px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 220deg,
+    var(--temperature-color) 0 var(--temperature),
+    #15181c var(--temperature) 100%
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--temperature-color) 15%, transparent);
+}
+
+.temperature-core {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.temperature-core strong {
+  color: var(--temperature-color);
+  font: 700 24px var(--font-mono);
+  line-height: 1;
+}
+
+.temperature-core span {
+  max-width: 62px;
+  margin-top: 5px;
+  overflow: hidden;
+  color: var(--dim);
+  font: 9px var(--font-mono);
+  letter-spacing: 0.5px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.temperature-meta,
+.thermal-pressure {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--dim);
+  font: 9px var(--font-mono);
+}
+
+.thermal-pressure {
+  margin-top: 9px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.thermal-pressure strong {
+  color: var(--text);
+}
+
 .disk-row {
   padding: 2px 0;
   font-size: 12px;
@@ -653,4 +738,124 @@ td {
 
 .layout-unavailable {
   min-height: 52px;
+}
+
+.card-visibility-dialog {
+  width: min(430px, calc(100vw - 32px));
+  max-height: calc(100vh - 40px);
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid #4b7185;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 55%);
+}
+
+.card-visibility-dialog::backdrop {
+  background: rgb(0 0 0 / 62%);
+  backdrop-filter: blur(2px);
+}
+
+.card-visibility-dialog form {
+  max-height: calc(100vh - 42px);
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 18px 18px 12px;
+}
+
+.dialog-head h2 {
+  color: var(--text);
+  font-size: 17px;
+}
+
+.dialog-head p {
+  margin-top: 4px;
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.dialog-close {
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.card-visibility-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  overflow-y: auto;
+  padding: 4px 18px 14px;
+}
+
+.card-visibility-option {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.card-visibility-option:hover {
+  border-color: var(--border);
+  background: #222;
+}
+
+.card-visibility-option input {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
+.card-visibility-option span {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+  padding: 12px 18px;
+}
+
+.dialog-done {
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  padding: 6px 18px;
+  background: var(--accent);
+  color: #101820;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dashboard[data-columns="3"] .temperature-grid {
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+}
+
+.dashboard[data-columns="3"] .temperature-dial {
+  width: 82px;
+  height: 82px;
+}
+
+.dashboard[data-columns="3"] .temperature-core {
+  width: 66px;
+  height: 66px;
 }

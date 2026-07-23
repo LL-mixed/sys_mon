@@ -6,6 +6,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <set>
 
 namespace {
@@ -34,8 +35,39 @@ TEST_CASE("Dashboard defaults provide complete two and three column layouts",
     requireComplete(config.layouts.at(3), 3);
     REQUIRE(config.heights.at(2).empty());
     REQUIRE(config.heights.at(3).empty());
+    REQUIRE(config.hidden_cards.empty());
+    REQUIRE(std::find(config.layouts.at(2).at(0).begin(),
+                      config.layouts.at(2).at(0).end(),
+                      "temperature") != config.layouts.at(2).at(0).end());
     REQUIRE(config.layouts.at(3).at(1) ==
             std::vector<std::string>{"codex", "glm", "kimi"});
+}
+
+TEST_CASE("Dashboard card visibility is global and normalized", "[layout]") {
+    auto config = sys_mon::parseDashboardLayoutJson(R"({
+        "version": 1,
+        "column_count": 2,
+        "layouts": {"2": [["cpu", "gpu", "disks"], []]},
+        "hidden_cards": ["gpu", "unknown", "gpu"]
+    })");
+
+    REQUIRE(config.version == 2);
+    REQUIRE(config.hidden_cards == sys_mon::DashboardHiddenCards{"gpu"});
+    const auto& migrated = config.layouts.at(2).at(0);
+    const auto gpu = std::find(migrated.begin(), migrated.end(), "gpu");
+    REQUIRE(gpu != migrated.end());
+    REQUIRE(std::next(gpu) != migrated.end());
+    REQUIRE(*std::next(gpu) == "temperature");
+
+    sys_mon::setDashboardColumnCount(config, 3);
+    REQUIRE(config.hidden_cards.count("gpu") == 1);
+    sys_mon::setDashboardCardVisible(config, "gpu", true);
+    REQUIRE(config.hidden_cards.empty());
+    sys_mon::setDashboardCardVisible(config, "temperature", false);
+    REQUIRE(config.hidden_cards.count("temperature") == 1);
+    REQUIRE_THROWS_AS(
+        sys_mon::setDashboardCardVisible(config, "unknown", false),
+        std::invalid_argument);
 }
 
 TEST_CASE("Dashboard card heights normalize known cards and safe bounds",
@@ -125,12 +157,14 @@ TEST_CASE("Dashboard layout persists and missing config uses defaults",
     sys_mon::setDashboardColumnCount(config, 3);
     sys_mon::moveDashboardCard(config, "kimi", 0, 0);
     sys_mon::setDashboardCardHeight(config, "kimi", 340);
+    sys_mon::setDashboardCardVisible(config, "gpu", false);
     sys_mon::saveDashboardLayout(config, path);
 
     const auto loaded = sys_mon::loadDashboardLayout(path);
     REQUIRE(loaded.column_count == 3);
     REQUIRE(loaded.layouts.at(3).at(0).front() == "kimi");
     REQUIRE(loaded.heights.at(3).at("kimi") == 340);
+    REQUIRE(loaded.hidden_cards.count("gpu") == 1);
 
     {
         std::ofstream invalid(path, std::ios::trunc);

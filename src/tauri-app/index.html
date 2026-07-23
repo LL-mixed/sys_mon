@@ -14,6 +14,7 @@
           <div class="section" id="cpu" data-card-id="cpu"></div>
           <div class="section" id="memory" data-card-id="memory"></div>
           <div class="section" id="gpu" data-card-id="gpu" style="display:none"></div>
+          <div class="section" id="temperature" data-card-id="temperature" style="display:none"></div>
           <div class="section" id="disks" data-card-id="disks" style="display:none"></div>
           <div class="section" id="battery" data-card-id="battery" style="display:none"></div>
           <div class="section" id="fans" data-card-id="fans" style="display:none"></div>
@@ -29,6 +30,21 @@
         </div>
       </div>
     </div>
+    <dialog id="card-visibility-dialog" class="card-visibility-dialog">
+      <form method="dialog">
+        <div class="dialog-head">
+          <div>
+            <h2>Show Cards</h2>
+            <p>Choose what appears in the dashboard.</p>
+          </div>
+          <button class="dialog-close" value="close" aria-label="Close">×</button>
+        </div>
+        <div id="card-visibility-options" class="card-visibility-options"></div>
+        <div class="dialog-actions">
+          <button class="dialog-done" value="done">Done</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

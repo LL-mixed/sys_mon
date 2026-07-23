@@ -24,6 +24,7 @@ constexpr const char* kZhipuQuotaUrl =
     "https://open.bigmodel.cn/api/monitor/usage/quota/limit";
 constexpr const char* kZhipuModelUsageUrl =
     "https://open.bigmodel.cn/api/monitor/usage/model-usage";
+constexpr int kUsageCacheVersion = 1;
 
 constexpr const char* kProviderIds[] = {
     "zai-coding-plan", "zai", "z-ai", "z.ai", "zhipu", "zhipuai"};
@@ -114,6 +115,21 @@ std::optional<std::filesystem::path> defaultAuthPath() {
   }
   return std::filesystem::path(home) / ".local" / "share" / "opencode" /
          "auth.json";
+}
+
+std::optional<std::filesystem::path> resolveUsageCachePath(
+    const std::optional<std::filesystem::path>& cache_path) {
+  if (cache_path.has_value()) return cache_path;
+  if (const char* xdg = ::getenv("XDG_CACHE_HOME");
+      xdg != nullptr && xdg[0] != '\0') {
+    return std::filesystem::path(xdg) / "sys_mon" / "glm_usage.json";
+  }
+  if (const char* home = ::getenv("HOME");
+      home != nullptr && home[0] != '\0') {
+    return std::filesystem::path(home) / ".cache" / "sys_mon" /
+           "glm_usage.json";
+  }
+  return std::nullopt;
 }
 
 std::vector<std::filesystem::path> defaultConfigPaths() {
@@ -431,7 +447,119 @@ UsageSnapshot Client::fetch(const Credentials& credentials,
   return parse_usage_responses(quota_body, model_body, credentials.platform);
 }
 
-Monitor::Monitor(std::chrono::milliseconds interval) : interval_(interval) {}
+std::optional<UsageSnapshot> load_cached_usage(
+    std::optional<std::filesystem::path> cache_path) {
+  const auto resolved = resolveUsageCachePath(cache_path);
+  if (!resolved.has_value()) return std::nullopt;
+  std::ifstream input(*resolved, std::ios::binary);
+  if (!input.is_open()) return std::nullopt;
+  try {
+    const auto root = nlohmann::json::parse(input);
+    if (root.value("version", 0) != kUsageCacheVersion ||
+        !root.contains("usage") || !root.at("usage").is_object()) {
+      return std::nullopt;
+    }
+    const auto& cached = root.at("usage");
+    UsageSnapshot usage;
+    usage.five_hour_used_percent =
+        cached.at("five_hour_used_percent").get<double>();
+    if (!std::isfinite(usage.five_hour_used_percent) ||
+        usage.five_hour_used_percent < 0.0 ||
+        usage.five_hour_used_percent > 100.0) {
+      return std::nullopt;
+    }
+    if (cached.contains("reset_at")) {
+      usage.reset_at = cached.at("reset_at").get<std::time_t>();
+    }
+    if (cached.contains("weekly_used_percent")) {
+      usage.weekly_used_percent =
+          cached.at("weekly_used_percent").get<double>();
+      if (!std::isfinite(*usage.weekly_used_percent) ||
+          *usage.weekly_used_percent < 0.0 ||
+          *usage.weekly_used_percent > 100.0) {
+        return std::nullopt;
+      }
+    }
+    if (cached.contains("accumulated_tokens")) {
+      usage.accumulated_tokens =
+          cached.at("accumulated_tokens").get<std::uint64_t>();
+    }
+    if (cached.contains("accumulated_calls")) {
+      usage.accumulated_calls =
+          cached.at("accumulated_calls").get<std::uint64_t>();
+    }
+    usage.plan_level = cached.value("plan_level", "");
+    usage.platform = cached.value("platform", "");
+    return usage;
+  } catch (const std::exception&) {
+    return std::nullopt;
+  }
+}
+
+void save_cached_usage(const UsageSnapshot& usage,
+                       std::optional<std::filesystem::path> cache_path) {
+  const auto resolved = resolveUsageCachePath(cache_path);
+  if (!resolved.has_value()) return;
+  nlohmann::json cached = {
+      {"five_hour_used_percent", usage.five_hour_used_percent},
+      {"plan_level", usage.plan_level},
+      {"platform", usage.platform},
+  };
+  if (usage.reset_at.has_value()) cached["reset_at"] = *usage.reset_at;
+  if (usage.weekly_used_percent.has_value()) {
+    cached["weekly_used_percent"] = *usage.weekly_used_percent;
+  }
+  if (usage.accumulated_tokens.has_value()) {
+    cached["accumulated_tokens"] = *usage.accumulated_tokens;
+  }
+  if (usage.accumulated_calls.has_value()) {
+    cached["accumulated_calls"] = *usage.accumulated_calls;
+  }
+
+  std::error_code error;
+  std::filesystem::create_directories(resolved->parent_path(), error);
+  if (error) throw std::runtime_error("failed to create GLM usage cache directory");
+  const auto suffix =
+      std::chrono::steady_clock::now().time_since_epoch().count();
+  const auto temporary = resolved->string() + ".tmp." + std::to_string(suffix);
+  try {
+    std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+    if (!output.is_open()) throw std::runtime_error("failed to write GLM usage cache");
+    output << nlohmann::json{{"version", kUsageCacheVersion},
+                             {"usage", std::move(cached)}}.dump()
+           << '\n';
+    if (!output.good()) throw std::runtime_error("failed to write GLM usage cache");
+  } catch (const std::exception&) {
+    std::filesystem::remove(temporary);
+    throw;
+  }
+  std::filesystem::permissions(
+      temporary,
+      std::filesystem::perms::owner_read |
+          std::filesystem::perms::owner_write,
+      std::filesystem::perm_options::replace, error);
+  if (error) {
+    std::filesystem::remove(temporary);
+    throw std::runtime_error("failed to protect GLM usage cache");
+  }
+  std::filesystem::rename(temporary, *resolved, error);
+  if (error) {
+    std::filesystem::remove(temporary);
+    throw std::runtime_error("failed to replace GLM usage cache");
+  }
+}
+
+StoreSnapshot mark_refresh_failed(StoreSnapshot current, std::string error) {
+  current.state = FetchState::kFailed;
+  current.last_error = std::move(error);
+  return current;
+}
+
+Monitor::Monitor(std::chrono::milliseconds interval,
+                 std::optional<std::filesystem::path> cache_path)
+    : interval_(interval), cache_path_(std::move(cache_path)) {
+  state_.usage = load_cached_usage(cache_path_);
+}
 
 Monitor::~Monitor() { stop(); }
 
@@ -487,7 +615,7 @@ void Monitor::run() {
     refreshing.last_error.clear();
     publish(std::move(refreshing));
 
-    StoreSnapshot next;
+    StoreSnapshot next = snapshot();
     try {
       auto credentials = load_credentials();
       if (!credentials.has_value()) {
@@ -498,9 +626,13 @@ void Monitor::run() {
       Client client;
       next.usage = client.fetch(*credentials);
       next.state = FetchState::kSuccess;
+      try {
+        save_cached_usage(*next.usage, cache_path_);
+      } catch (const std::exception&) {
+        // Cache persistence is best-effort and must not hide live usage.
+      }
     } catch (const std::exception& error) {
-      next.state = FetchState::kFailed;
-      next.last_error = error.what();
+      next = mark_refresh_failed(std::move(next), error.what());
     }
     publish(std::move(next));
 

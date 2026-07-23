@@ -2,6 +2,7 @@ include(Catch)
 
 add_executable(sys_mon_tests
     unit/test_json.cpp
+    unit/test_codex_usage.cpp
     unit/test_glm_usage.cpp
     unit/test_kimi_usage.cpp
     unit/test_c_api.cpp

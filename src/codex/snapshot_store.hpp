@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <functional>
+#include <filesystem>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -24,11 +25,20 @@ struct StoreSnapshot {
   std::optional<std::chrono::system_clock::time_point> next_refresh_at;
 };
 
+std::optional<UsageSnapshot> load_cached_usage(
+    std::optional<std::filesystem::path> cache_path = std::nullopt);
+void save_cached_usage(
+    const UsageSnapshot& usage,
+    std::optional<std::filesystem::path> cache_path = std::nullopt);
+
 // Thread-safe state shared between the worker (writer) and UI (reader).
 // All operations are O(1) under a short critical section.
 class SnapshotStore {
  public:
   using ChangeCallback = std::function<void()>;
+
+  explicit SnapshotStore(
+      std::optional<std::filesystem::path> cache_path = std::nullopt);
 
   // Registers a callback invoked after every successful state transition.
   // The callback runs on the worker thread; callers are expected to forward
@@ -48,6 +58,7 @@ class SnapshotStore {
   mutable std::mutex mutex_;
   StoreSnapshot state_;
   ChangeCallback callback_;
+  std::optional<std::filesystem::path> cache_path_;
 
   void notifyChange();
 };

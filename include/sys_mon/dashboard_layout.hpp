@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -11,15 +12,17 @@ namespace sys_mon {
 
 using DashboardColumns = std::vector<std::vector<std::string>>;
 using DashboardHeights = std::map<std::string, int>;
+using DashboardHiddenCards = std::set<std::string>;
 
 inline constexpr int kDashboardCardMinHeight = 52;
 inline constexpr int kDashboardCardMaxHeight = 1600;
 
 struct DashboardLayoutConfig {
-    int version = 1;
+    int version = 2;
     int column_count = 2;
     std::map<int, DashboardColumns> layouts;
     std::map<int, DashboardHeights> heights;
+    DashboardHiddenCards hidden_cards;
 };
 
 const std::vector<std::string>& dashboardCardIds();
@@ -50,5 +53,8 @@ void setDashboardCardHeight(DashboardLayoutConfig& config,
                             int height);
 void clearDashboardCardHeight(DashboardLayoutConfig& config,
                               const std::string& card_id);
+void setDashboardCardVisible(DashboardLayoutConfig& config,
+                             const std::string& card_id,
+                             bool visible);
 
 }  // namespace sys_mon

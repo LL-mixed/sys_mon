@@ -9,6 +9,15 @@ import {
 import { registerLayoutMenuListener } from "./layout-menu.js";
 import { remainingUsagePresentation } from "./usage-ring.js";
 import {
+  DASHBOARD_CARDS,
+  normalizeHiddenCards,
+  setCardVisible,
+} from "./card-visibility.js";
+import {
+  temperatureReadings,
+  temperatureSeverity,
+} from "./temperature.js";
+import {
   clampCardHeight,
   isCardResizeHandle,
   resizedCardHeight,
@@ -37,15 +46,15 @@ let layoutRevision = 0;
 
 function fallbackDashboardLayout() {
   return {
-    version: 1,
+    version: 2,
     column_count: 2,
     layouts: {
       "2": [
-        ["cpu", "memory", "gpu", "disks", "battery", "fans", "codex", "glm", "kimi"],
+        ["cpu", "memory", "gpu", "temperature", "disks", "battery", "fans", "codex", "glm", "kimi"],
         ["load", "processes", "network", "ports"],
       ],
       "3": [
-        ["cpu", "memory", "gpu", "disks", "battery", "fans"],
+        ["cpu", "memory", "gpu", "temperature", "disks", "battery", "fans"],
         ["codex", "glm", "kimi"],
         ["load", "processes", "network", "ports"],
       ],
@@ -54,6 +63,7 @@ function fallbackDashboardLayout() {
       "2": {},
       "3": {},
     },
+    hidden_cards: [],
   };
 }
 
@@ -89,12 +99,6 @@ function formatBytes(b) {
   return `${size.toFixed(1)} ${units[i]}`;
 }
 
-function tempColor(t) {
-  if (t > 80) return "#f05050";
-  if (t > 60) return "#f0c83c";
-  return "#50c878";
-}
-
 function pctColor(pct) {
   if (pct > 0.9) return "#f05050";
   if (pct > 0.7) return "#f0c83c";
@@ -111,20 +115,10 @@ function gaugeHTML(label, valueText, pct, color) {
     </div>`;
 }
 
-function renderCPU(hw, status, live) {
+function renderCPU(hw, live) {
   const cpu = hw.cpu || {};
-  const temp = status.cpu_temp;
   let html = `<h3>${cpu.model || "Unknown CPU"}</h3>`;
   html += `<div class="dim">${cpu.cores || 0}C/${cpu.threads || 0}T</div>`;
-  if (temp) {
-    html += `<div class="dim" style="color:${tempColor(temp.current)}">${temp.current.toFixed(0)}°C</div>`;
-  } else if (status.thermal_pressure) {
-    const tpColor = status.thermal_pressure === "Nominal" ? "#50c878" :
-                    status.thermal_pressure === "Moderate" ? "#f0c83c" :
-                    status.thermal_pressure === "Heavy" ? "#f05050" :
-                    status.thermal_pressure === "Trapping" ? "#f05050" : "#8c8c8c";
-    html += `<div style="color:${tpColor};font-size:11px;margin-top:2px">Thermal: ${status.thermal_pressure}</div>`;
-  }
   const util = live?.cpu_util_pct || 0;
   html += gaugeHTML("Util", `${util.toFixed(0)}%`, util / 100, pctColor(util / 100));
   return html;
@@ -145,14 +139,41 @@ function renderGPU(hw, status) {
   hw.gpus.forEach((gi, i) => {
     if (i >= (status.gpus?.length || 0)) return;
     const gs = status.gpus[i];
-    const hasData = gs.gpu_util_pct > 0 || gs.vram_used_bytes > 0 || gs.temperature > 0;
+    const hasData = gs.gpu_util_pct > 0 || gs.vram_used_bytes > 0;
     if (!hasData) return;
     html += `<h3>${gi.model || "GPU"}</h3>`;
     html += gaugeHTML("GPU", `${gs.gpu_util_pct.toFixed(0)}%`, gs.gpu_util_pct / 100, "#50c878");
     const vramPct = gi.vram_bytes > 0 ? gs.vram_used_bytes / gi.vram_bytes : 0;
     html += gaugeHTML("Mem", `${(vramPct * 100).toFixed(0)}%`, vramPct, pctColor(vramPct));
-    html += `<div class="dim" style="color:${tempColor(gs.temperature)}">${gs.temperature.toFixed(0)}°C</div>`;
   });
+  return html;
+}
+
+function renderTemperature(status) {
+  const readings = temperatureReadings(status);
+  if (!readings.length && !status.thermal_pressure) return "";
+
+  let html = `<h2>Temperature</h2><div class="temperature-grid">`;
+  readings.forEach(reading => {
+    const severity = temperatureSeverity(reading.value);
+    const percent = Math.min(Math.max((reading.value / reading.max) * 100, 2), 100);
+    html += `<div class="temperature-sensor">
+      <div class="temperature-dial" style="--temperature:${percent}%;--temperature-color:${severity.color}">
+        <div class="temperature-core">
+          <strong>${reading.value.toFixed(0)}°</strong>
+          <span>${escapeHTML(reading.label)}</span>
+        </div>
+      </div>
+      <div class="temperature-meta">
+        <span style="color:${severity.color}">${severity.label}</span>
+        <span>${reading.max.toFixed(0)}° limit</span>
+      </div>
+    </div>`;
+  });
+  html += `</div>`;
+  if (status.thermal_pressure) {
+    html += `<div class="thermal-pressure"><span>Thermal pressure</span><strong>${escapeHTML(status.thermal_pressure)}</strong></div>`;
+  }
   return html;
 }
 
@@ -511,11 +532,14 @@ function applyDashboardLayout() {
   const arrangement = dashboardLayout?.layouts?.[String(count)] ||
     fallback.layouts[String(count)];
   const heights = dashboardLayout?.heights?.[String(count)] || {};
+  const hiddenCards = normalizeHiddenCards(dashboardLayout?.hidden_cards);
+  dashboardLayout.hidden_cards = hiddenCards;
   cards.forEach((card, cardId) => {
     const height = Number(heights[cardId]);
     card.style.minHeight = Number.isFinite(height) && height > 0
       ? `${clampCardHeight(height)}px`
       : "";
+    card.hidden = hiddenCards.includes(cardId);
   });
   arrangement.forEach((cardIds, columnIndex) => {
     cardIds.forEach(cardId => {
@@ -540,6 +564,42 @@ function setCardsDraggable() {
   document.querySelectorAll(".section[data-card-id]").forEach(card => {
     card.draggable = false;
     card.setAttribute("aria-grabbed", "false");
+  });
+}
+
+function renderCardVisibilityOptions() {
+  const hiddenCards = new Set(normalizeHiddenCards(dashboardLayout?.hidden_cards));
+  document.getElementById("card-visibility-options").innerHTML = DASHBOARD_CARDS
+    .map(([cardId, label]) => `<label class="card-visibility-option">
+      <input type="checkbox" data-card-id="${cardId}" ${hiddenCards.has(cardId) ? "" : "checked"}>
+      <span>${escapeHTML(label)}</span>
+    </label>`)
+    .join("");
+}
+
+function openCardVisibilityDialog() {
+  renderCardVisibilityOptions();
+  const dialog = document.getElementById("card-visibility-dialog");
+  if (!dialog.open) dialog.showModal();
+}
+
+function installCardVisibilityDialog() {
+  const dialog = document.getElementById("card-visibility-dialog");
+  const options = document.getElementById("card-visibility-options");
+  options.addEventListener("change", event => {
+    const checkbox = event.target.closest("input[data-card-id]");
+    if (!checkbox) return;
+    dashboardLayout.hidden_cards = setCardVisible(
+      dashboardLayout.hidden_cards,
+      checkbox.dataset.cardId,
+      checkbox.checked,
+    );
+    applyDashboardLayout();
+    if (latestData) update(latestData);
+    persistDashboardLayout();
+  });
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog) dialog.close();
   });
 }
 
@@ -608,12 +668,13 @@ function finishPointerResize(commit) {
 }
 
 function insertionPosition(column, pointerY) {
-  const cards = [...column.querySelectorAll(":scope > .section[data-card-id]")]
+  const allCards = [...column.querySelectorAll(":scope > .section[data-card-id]")]
     .filter(card => card !== draggedCard);
-  const before = findInsertionTarget(cards, pointerY);
+  const visibleCards = allCards.filter(card => !card.hidden);
+  const before = findInsertionTarget(visibleCards, pointerY);
   return {
     before,
-    index: before ? cards.indexOf(before) : cards.length,
+    index: before ? allCards.indexOf(before) : allCards.length,
   };
 }
 
@@ -688,6 +749,8 @@ function installLayoutInteractions() {
         }
       });
       await layoutSaveQueue;
+    } else if (kind === "cards") {
+      openCardVisibilityDialog();
     } else if (kind.startsWith("columns:")) {
       const count = Number(kind.split(":")[1]);
       if (count === dashboardLayout.column_count) return;
@@ -822,12 +885,16 @@ function update(data) {
   const status = data.hardware_status || {};
   const live = data.system_live || {};
 
-  document.getElementById("cpu").innerHTML = renderCPU(hw, status, live);
+  document.getElementById("cpu").innerHTML = renderCPU(hw, live);
   document.getElementById("memory").innerHTML = renderMemory(hw, live);
 
   const gpuEl = document.getElementById("gpu");
   const gpuHtml = renderGPU(hw, status);
   updateOptionalCard(gpuEl, gpuHtml, "GPU");
+
+  const temperatureEl = document.getElementById("temperature");
+  const temperatureHtml = renderTemperature(status);
+  updateOptionalCard(temperatureEl, temperatureHtml, "Temperature");
 
   const diskEl = document.getElementById("disks");
   const diskHtml = renderDisks(hw);
@@ -856,6 +923,7 @@ function update(data) {
 
 async function initialize() {
   await loadDashboardLayout();
+  installCardVisibilityDialog();
   installLayoutInteractions();
   await refresh();
   setInterval(refresh, REFRESH_MS);

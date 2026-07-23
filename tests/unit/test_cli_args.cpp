@@ -212,6 +212,28 @@ TEST_CASE("layout height rejects unsafe values", "[cli_args][layout]") {
     REQUIRE_THROWS_AS(parseArgs(5, argv), ParseError);
 }
 
+TEST_CASE("layout card accepts show and hide", "[cli_args][layout]") {
+    char prog[] = "sys_mon";
+    char layout[] = "layout";
+    char card[] = "card";
+    char temperature[] = "temperature";
+    char hide[] = "hide";
+    char* hide_argv[] = {prog, layout, card, temperature, hide, nullptr};
+    const auto hidden = parseArgs(5, hide_argv);
+    REQUIRE(hidden.layout_action == LayoutAction::Card);
+    REQUIRE(hidden.layout_card == "temperature");
+    REQUIRE_FALSE(hidden.layout_visible);
+
+    char show[] = "show";
+    char* show_argv[] = {prog, layout, card, temperature, show, nullptr};
+    const auto visible = parseArgs(5, show_argv);
+    REQUIRE(visible.layout_visible);
+
+    char invalid[] = "toggle";
+    char* invalid_argv[] = {prog, layout, card, temperature, invalid, nullptr};
+    REQUIRE_THROWS_AS(parseArgs(5, invalid_argv), ParseError);
+}
+
 TEST_CASE("layout rejects invalid column count", "[cli_args][layout]") {
     char prog[] = "sys_mon";
     char layout[] = "layout";
