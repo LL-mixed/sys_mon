@@ -6,6 +6,8 @@ use tauri::Manager;
 pub static SHOULD_QUIT: AtomicBool = AtomicBool::new(false);
 
 mod ffi;
+#[cfg(target_os = "macos")]
+mod macos_glass;
 
 /// Thread-safe wrapper around the FFI context.
 /// The C API is not thread-safe, so access is serialized via a Mutex.
@@ -165,6 +167,9 @@ fn main() {
             #[cfg(target_os = "macos")]
             {
                 use tauri::menu::{AboutMetadataBuilder, Menu, MenuItem, SubmenuBuilder};
+                if let Some(window) = app.get_webview_window("main") {
+                    macos_glass::add_backdrop(&window)?;
+                }
                 let handle = app.handle();
                 let menu = Menu::new(handle)?;
                 let app_menu = SubmenuBuilder::new(handle, "System Monitor")
