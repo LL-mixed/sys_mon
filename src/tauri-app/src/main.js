@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 import {
@@ -26,6 +26,10 @@ import {
 
 const REFRESH_MS = 2000;
 const APP_TITLE = "System Monitor";
+
+if (isTauri() && navigator.platform.startsWith("Mac")) {
+  document.documentElement.dataset.windowMaterial = "glass";
+}
 
 let dashboardLayout = null;
 let layoutEditing = false;

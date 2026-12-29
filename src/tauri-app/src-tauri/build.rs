@@ -29,6 +29,21 @@ fn main() {
     // frameworks and C++ stdlib that satisfy symbols from the static archive.
     #[cfg(target_os = "macos")]
     {
+        let glass_source = "src/macos_glass_edge.m";
+        println!("cargo:rerun-if-changed={glass_source}");
+        cc::Build::new()
+            .file(glass_source)
+            .flag("-fobjc-arc")
+            .cargo_metadata(false)
+            .compile("sysmon_glass_edge");
+        let glass_lib = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap())
+            .join("libsysmon_glass_edge.a");
+        println!("cargo:rustc-link-arg-bin=sys-mon-gui=-force_load");
+        println!("cargo:rustc-link-arg-bin=sys-mon-gui={}", glass_lib.display());
+        for framework in ["CoreGraphics", "QuartzCore"] {
+            println!("cargo:rustc-link-arg-bin=sys-mon-gui=-framework");
+            println!("cargo:rustc-link-arg-bin=sys-mon-gui={framework}");
+        }
         println!("cargo:rustc-link-lib=framework=IOKit");
         println!("cargo:rustc-link-lib=framework=CoreFoundation");
         println!("cargo:rustc-link-lib=proc");
